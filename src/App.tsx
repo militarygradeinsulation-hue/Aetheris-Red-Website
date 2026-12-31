@@ -13,6 +13,7 @@ import {
   WatchIcon,
 } from './components/Icons';
 import { ModalHost, WelcomeCtaModal, type ModalType } from './components/InteractiveModals';
+import { CredentialMarquee } from './components/CredentialMarquee';
 import { CrosshairScopeCursor } from './components/CrosshairScopeCursor';
 import { RobotHumanSection } from './components/RobotHumanAscii';
 import {
@@ -694,6 +695,8 @@ export default function App() {
             ))}
           </div>
         </section>
+
+        <CredentialMarquee />
 
         {/* ================= SCREEN 2: MINDPRINT ================= */}
         <MindPrintSection onOpenModal={setModal} />
