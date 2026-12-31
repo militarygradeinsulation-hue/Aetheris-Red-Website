@@ -62,21 +62,21 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
   }> = [
     {
       key: 'Remembers',
-      desc: 'Public commitments, milestones, and how to open the conversation.',
+      desc: 'Every piece of written information — by them and about them — back to their first word online.',
       labelPos: 'left-[35%] top-[8%]',
       dotPos: 'left-[45.6%] top-[19.3%]',
       line: 'M 36.2 12.8 L 45.6 19.3',
     },
     {
       key: 'Decides',
-      desc: 'How they weigh evidence, speed, precedent, and commercial risk.',
+      desc: 'A complete equation for how they think, act, weigh risk, and operate across situations.',
       labelPos: 'right-[8%] top-[8%]',
       dotPos: 'left-[78.6%] top-[16.4%]',
       line: 'M 86.2 11.8 L 78.6 16.4',
     },
     {
       key: 'Reacts',
-      desc: 'Trigger patterns under pressure, objection framing, and blind spots.',
+      desc: 'Emotions, likes, and dislikes read from both written accounts and photographs.',
       labelPos: 'right-[4.5%] top-[41%]',
       dotPos: 'left-[82.1%] top-[36.2%]',
       line: 'M 91.5 40.5 L 82.1 36.2',
@@ -240,8 +240,8 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
           think <span className="text-[#e81911]">first.</span>
         </h2>
 
-        <p className="mt-5 text-[15px] sm:text-lg text-[#e8e0d4] leading-relaxed max-w-[380px]">
-          A MindPrint reads public facts about one person. You walk in with a plan.
+        <p className="mt-5 text-[14.5px] sm:text-[16.5px] text-[#e8e0d4] leading-relaxed max-w-[460px]">
+          More than public facts: MindPrint gathers every piece of written information — written by them and about them — back to their first word online, plus emotions, likes, and dislikes from pictures. It builds a complete equation of how they think, act, and operate: <span className="text-[#f6efe4] font-semibold">the closest thing to a person&apos;s clone.</span>
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -257,11 +257,11 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
       </div>
 
       {/* Bottom 4-item capability strip inside crimson field (glass tray) */}
-      <div className="ae-glass-red absolute bottom-7 sm:bottom-10 inset-x-6 sm:inset-x-12 lg:inset-x-14 z-40 px-5 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-[14.5px] font-sans text-[#f6efe4]">
-        <span className="sm:text-left">Found facts only</span>
-        <span className="sm:text-center">How they decide</span>
-        <span className="sm:text-center">What moves them</span>
-        <span className="sm:text-right">How to open the talk</span>
+      <div className="ae-glass-red absolute bottom-7 sm:bottom-10 inset-x-6 sm:inset-x-12 lg:inset-x-14 z-40 px-5 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-[14px] font-sans text-[#f6efe4]">
+        <span className="sm:text-left">Every word from day one</span>
+        <span className="sm:text-center">Emotion &amp; taste from photos</span>
+        <span className="sm:text-center">Complete operating equation</span>
+        <span className="sm:text-right">Closest thing to a clone</span>
       </div>
     </section>
   );

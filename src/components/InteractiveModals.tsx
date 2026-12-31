@@ -723,15 +723,27 @@ const MindPrintView: React.FC<{ section?: string; onRequest: () => void }> = ({
     <h2 className="font-display text-3xl sm:text-4xl font-bold mb-3">
       Know how they think <span className="text-[#e81911]">first.</span>
     </h2>
-    <p className="text-[#c9c1b4] leading-relaxed max-w-2xl mb-8">
-      A MindPrint synthesizes verifiable public facts about key decision-makers, partners, or executive teams so you enter negotiations, hires, and board meetings with a disciplined plan.
+    <p className="text-[#c9c1b4] leading-relaxed max-w-2xl mb-4">
+      MindPrint goes far beyond surface-level public facts. It locates every piece of written information on a person — both personally written by them and other people&apos;s accounts of them — traced all the way back to their very first word online.
+    </p>
+    <p className="text-[#e8e0d4] leading-relaxed max-w-2xl mb-8">
+      By combining full written history with visual analysis of emotions, likes, and dislikes from pictures, it builds a complete equation for how they think, act, and operate — <span className="text-[#f6efe4] font-semibold">the closest thing to a person&apos;s clone.</span>
     </p>
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-b border-[#f6efe4]/18 py-6 mb-8">
       {[
-        { label: 'Decides', body: 'How they weigh evidence, speed, precedent, and commercial risk.' },
-        { label: 'Reacts', body: 'Trigger patterns under pressure, objection framing, and blind spots.' },
-        { label: 'Remembers', body: 'Public commitments, milestones, and how to open the conversation.' },
+        {
+          label: 'Remembers',
+          body: 'Every written record — personal posts and third-party accounts — mapped back to their very first word online.',
+        },
+        {
+          label: 'Decides',
+          body: 'A complete operating equation modeling how they think, act, weigh risk, and make decisions under real conditions.',
+        },
+        {
+          label: 'Reacts',
+          body: 'Emotions, likes, dislikes, and pressure patterns extracted from both written context and photographs.',
+        },
       ].map((item) => (
         <div key={item.label}>
           <div className="font-display text-xl font-bold text-[#f6efe4] mb-1.5">{item.label}</div>
@@ -741,7 +753,9 @@ const MindPrintView: React.FC<{ section?: string; onRequest: () => void }> = ({
     </div>
 
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <span className="font-mono text-xs text-[#9c9487]">Found public facts only · Zero invasive tracking</span>
+      <span className="font-mono text-xs text-[#9c9487]">
+        Written history · Photo emotion &amp; preference signals · Closest thing to a clone
+      </span>
       <button
         type="button"
         onClick={onRequest}
