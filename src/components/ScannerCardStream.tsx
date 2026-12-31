@@ -1,3 +1,4 @@
+import { useQuality, watchVisibility } from '../lib/performance';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import heroRefineryImg from '../assets/images/hero_refinery_night_1798685141088.jpg';
 import sealImg from '../assets/images/aetheris_seal_crimson_1798686229374.jpg';
@@ -68,6 +69,7 @@ const generateAscii = (cols: number, rows: number): string => {
  * accompanied by ambient drift particles and laser burst sparks. Pure Canvas2D (no WebGL overhead).
  */
 export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:Episode)=>void; channelUrl?:string; externalPaused?:boolean}> = ({videos,onSelectVideo,channelUrl,externalPaused=false}) => {
+  const quality=useQuality();
   const source = useMemo(() => videos?.map((episode,i) => ({code:"EP-"+String(i+1).padStart(2,"0"),title:episode.title,image:"https://i.ytimg.com/vi/"+episode.id+"/hqdefault.jpg",episode})) || DOSSIER_CARDS,[videos]);
   const containerRef = useRef<HTMLDivElement>(null);
   const cardLineRef = useRef<HTMLDivElement>(null);
@@ -83,13 +85,13 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
   }, [isPaused,externalPaused]);
 
   const cards = useMemo(() => {
-    const repeated = [...source, ...source, ...source];
+    const repeated = quality==='lite'?source:[...source,...source,...source];
     return repeated.map((item, id) => ({
       ...item,
       id,
       ascii: generateAscii(46, 17),
     }));
-  }, [source]);
+  }, [source,quality]);
 
   const stateRef = useRef({
     pos: 0,
@@ -113,9 +115,10 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
     const container = containerRef.current;
     const cardLine = cardLineRef.current;
     const canvas = canvasRef.current;
-    if (!container || !cardLine || !canvas) return;
+    if (!container || !cardLine || !canvas || quality==='lite') {if(cardLine)cardLine.style.transform='none';return;}
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = quality!=='full' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const decorative=quality==='full' && !reduced;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -128,7 +131,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
     const resize = () => {
       width = container.offsetWidth;
       height = container.offsetHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, decorative?1.5:1);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -225,14 +228,20 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
     let raf = 0;
     stateRef.current.lastTime = performance.now();
 
+    let visible=false;
+    let lastRender=0;
     const loop = (now: number) => {
+      raf=0;
+      if(!visible)return;
+      if(lastRender && now-lastRender<(decorative?14:30)){raf=requestAnimationFrame(loop);return;}
+      lastRender=now;
       const dt = Math.min(0.05, (now - stateRef.current.lastTime) / 1000);
       stateRef.current.lastTime = now;
 
       const s = stateRef.current;
       const singleSetWidth = source.length * (s.cardW + s.gap);
 
-      if (!reduced && !pausedRef.current && !s.dragging) {
+      if (!pausedRef.current && !s.dragging) {
         if (s.velocity > s.baseVelocity) {
           s.velocity *= 0.96;
         }
@@ -250,7 +259,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
       const beamHalf = 6;
       let hit = false;
 
-      cardLine.querySelectorAll<HTMLElement>('.ae-scan-card').forEach((wrapper, idx) => {
+      if(decorative) cardLine.querySelectorAll<HTMLElement>('.ae-scan-card').forEach((wrapper, idx) => {
         const rect = wrapper.getBoundingClientRect();
         const normal = wrapper.querySelector<HTMLElement>('.ae-scan-normal');
         const ascii = wrapper.querySelector<HTMLElement>('.ae-scan-ascii');
@@ -319,11 +328,14 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
 
       raf = requestAnimationFrame(loop);
     };
-    raf = requestAnimationFrame(loop);
+    const unwatch=watchVisibility(container,v=>{visible=v;cancelAnimationFrame(raf);raf=0;if(v){lastRender=0;stateRef.current.lastTime=performance.now();raf=requestAnimationFrame(loop);}});
 
     return () => {
+      unwatch();
       cancelAnimationFrame(raf);
       scrambleTimers.forEach((id) => window.clearInterval(id));
+      cardLine.querySelectorAll<HTMLElement>('.ae-scan-normal,.ae-scan-ascii').forEach(el=>{el.style.clipPath='';});
+      ctx.clearRect(0,0,width,height);
       ro.disconnect();
       cardLine.removeEventListener('mousedown', onDown);
       window.removeEventListener('mousemove', onMove);
@@ -332,7 +344,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onUp);
     };
-  }, [cards,source.length,videos]);
+  }, [cards,source.length,videos,quality]);
 
   return (
     <section
@@ -346,10 +358,11 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
             {videos ? "Forensic Episode Beam" : "Live Dossier Stream"}
           </div>
           <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#f6efe4]">
-            {videos ? "Drag to scrub or click any episode to watch" : "Drag or watch files pass the forensic beam."}
+            {videos ? quality==='lite'?"Scroll or select an episode to watch":"Drag to scrub or click any episode to watch" : "Drag or watch files pass the forensic beam."}
           </h3>
         </div>
         <div className="flex items-center gap-2.5">
+          {quality!=='lite'&&<>
           <button
             type="button"
             onClick={() => setIsPaused((p) => !p)}
@@ -364,6 +377,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
           >
             Reverse
           </button>
+          </>}
           {channelUrl&&<a href={channelUrl} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 bg-[#c8120d] text-white font-tactical text-xs uppercase">Open Channel ↗</a>}
         </div>
       </div>
@@ -371,6 +385,9 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
       {/* Scanner viewport */}
       <div
         ref={containerRef}
+        data-episode-quality={quality}
+        tabIndex={quality==='lite'?0:undefined}
+        aria-label={quality==='lite'?'Scrollable episodes':undefined}
         className={videos ? "relative w-full h-[232px] sm:h-[268px] flex items-center overflow-hidden bg-[#060606]/58 border-y border-[#f6efe4]/16 select-none" : "relative w-full h-[210px] sm:h-[260px] flex items-center overflow-hidden bg-[#050505] select-none"}
       >
         {/* Ambient + laser burst particle canvas */}
@@ -401,7 +418,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
           className={videos ? "relative z-20 flex items-center gap-[22px] sm:gap-[32px] will-change-transform cursor-grab active:cursor-grabbing" : "relative z-20 flex items-center gap-[24px] sm:gap-[36px] will-change-transform cursor-grab active:cursor-grabbing"}
         >
           {cards.map((card) => (
-            <button key={card.id} type="button" aria-label={card.title} onClick={()=>{if(card.episode && stateRef.current.dragDistance<=8)onSelectVideo?.(card.episode);}}
+            <button key={card.id} type="button" aria-label={card.title} onClick={()=>{if(card.episode && (quality==='lite'||stateRef.current.dragDistance<=8))onSelectVideo?.(card.episode);}}
               className={videos ? "ae-scan-card group relative w-[256px] sm:w-[320px] h-[206px] sm:h-[246px] shrink-0 text-left focus-visible:ring-2 focus-visible:ring-[#e81911]" : "ae-scan-card relative w-[248px] sm:w-[320px] h-[160px] sm:h-[202px] shrink-0"}>
               {/* Scanned side: scrambling crimson/cream ASCII code */}
               <div className="ae-scan-ascii absolute inset-0 overflow-hidden bg-[#0d0505] border border-[#e81911]/55 rounded-[4px] p-2.5">

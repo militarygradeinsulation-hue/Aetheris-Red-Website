@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { watchVisibility, type Quality } from '../lib/performance';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export interface ProjectedBrainNode {
@@ -22,7 +23,10 @@ export const BRAIN_NODE_SPECS: BrainNodeSpec[] = [
   { code: 'CLN-12', local: [0.0, 0.18, -0.08] },   // Deep corpus callosum (Clone profile ready)
 ];
 
-interface MindPrintBrain3DProps {
+export interface MindPrintBrain3DProps {
+  quality: Quality;
+  onReady?:()=>void;
+  onUnavailable?:()=>void;
   scrollProgressRef: React.MutableRefObject<number>;
   scanIndexRef: React.MutableRefObject<number>;
   onProject?: (nodes: ProjectedBrainNode[], xray: number) => void;
@@ -49,8 +53,8 @@ const corticalNoise = (x: number, y: number, z: number): number => {
   return Math.pow(combined, 0.72) * 2 - 1;
 };
 
-const buildHemisphereGeometry = (side: -1 | 1): THREE.BufferGeometry => {
-  const geo = new THREE.SphereGeometry(1, 96, 72);
+const buildHemisphereGeometry = (side: -1 | 1, low=false): THREE.BufferGeometry => {
+  const geo = new THREE.SphereGeometry(1, low?48:96, low?36:72);
   const pos = geo.attributes.position as THREE.BufferAttribute;
 
   for (let i = 0; i < pos.count; i++) {
@@ -108,8 +112,8 @@ const buildHemisphereGeometry = (side: -1 | 1): THREE.BufferGeometry => {
   return geo;
 };
 
-const buildCerebellumGeometry = (side: -1 | 1): THREE.BufferGeometry => {
-  const geo = new THREE.SphereGeometry(0.44, 52, 36);
+const buildCerebellumGeometry = (side: -1 | 1, low=false): THREE.BufferGeometry => {
+  const geo = new THREE.SphereGeometry(0.44, low?26:52, low?18:36);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i) * 1.1;
@@ -171,10 +175,11 @@ const isSoftwareRenderer = (): boolean => {
 export const MindPrintBrain3D: React.FC<MindPrintBrain3DProps> = ({
   scrollProgressRef,
   scanIndexRef,
-  onProject,
+  onProject, quality, onReady, onUnavailable,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const onProjectRef = useRef(onProject);
+  const callbacks=useRef({onReady,onUnavailable});callbacks.current={onReady,onUnavailable};
   onProjectRef.current = onProject;
 
   useEffect(() => {
@@ -182,17 +187,18 @@ export const MindPrintBrain3D: React.FC<MindPrintBrain3DProps> = ({
     if (!mount) return;
 
     const isSoftwareGl = isSoftwareRenderer();
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      alpha: true,
-      powerPreference: 'high-performance',
-    });
+    if(isSoftwareGl || quality==='lite'){callbacks.current.onUnavailable?.();return;}
+    const reduced = quality==='balanced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({antialias:!reduced,alpha:true,powerPreference:'default',failIfMajorPerformanceCaveat:true});
+    } catch {callbacks.current.onUnavailable?.();return;}
+    const lost=(e:Event)=>{e.preventDefault();callbacks.current.onUnavailable?.();};
+    renderer.domElement.addEventListener('webglcontextlost',lost);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,reduced?1:1.5));
     renderer.setClearColor(0x000000, 0);
     mount.appendChild(renderer.domElement);
 
@@ -305,10 +311,10 @@ export const MindPrintBrain3D: React.FC<MindPrintBrain3DProps> = ({
       `,
     });
 
-    const leftGeo = buildHemisphereGeometry(-1);
-    const rightGeo = buildHemisphereGeometry(1);
-    const cerLGeo = buildCerebellumGeometry(-1);
-    const cerRGeo = buildCerebellumGeometry(1);
+    const leftGeo = buildHemisphereGeometry(-1,reduced);
+    const rightGeo = buildHemisphereGeometry(1,reduced);
+    const cerLGeo = buildCerebellumGeometry(-1,reduced);
+    const cerRGeo = buildCerebellumGeometry(1,reduced);
     const stemGeo = buildBrainstemGeometry();
 
     // Solid meshes
@@ -440,29 +446,12 @@ export const MindPrintBrain3D: React.FC<MindPrintBrain3DProps> = ({
     let curXray = 0;
     let curPosY = 0;
 
-    const afterDraw = (cb: () => void) => {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      if (!gl || !gl.fenceSync) {
-        frameId = window.setTimeout(cb, 80);
-        return;
-      }
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
-      const poll = () => {
-        if (disposed) return;
-        const st = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-        if (st === gl.UNSIGNALED) {
-          frameId = window.setTimeout(poll, 6);
-        } else {
-          if (sync) gl.deleteSync(sync);
-          frameId = window.setTimeout(cb, 80);
-        }
-      };
-      frameId = window.setTimeout(poll, 6);
-    };
-
-    const tick = () => {
-      if (disposed) return;
+    let visible=false, lastDraw=0, rendered=false;
+    const tick = (now:number) => {
+      frameId=0;
+      if(disposed||!visible)return;
+      if(lastDraw && now-lastDraw<(reduced?31:14)){frameId=requestAnimationFrame(tick);return;}
+      lastDraw=now;
       const dt = Math.min(0.05, clock.getDelta());
       const elapsed = clock.getElapsedTime();
 
@@ -524,7 +513,8 @@ export const MindPrintBrain3D: React.FC<MindPrintBrain3DProps> = ({
       });
 
       brainGroup.updateMatrixWorld(true);
-      renderer.render(scene, camera);
+      try {renderer.render(scene,camera);} catch {callbacks.current.onUnavailable?.();return;}
+      if(!rendered){rendered=true;callbacks.current.onReady?.();}
 
       // Project 3D anchor coordinates to mount percentage for locked SVG pointer lines
       if (onProjectRef.current) {
@@ -539,17 +529,17 @@ export const MindPrintBrain3D: React.FC<MindPrintBrain3DProps> = ({
         onProjectRef.current(_projected, curXray);
       }
 
-      if (isSoftwareGl) afterDraw(tick);
-      else frameId = requestAnimationFrame(tick);
+      frameId = requestAnimationFrame(tick);
     };
-
-    if (!isSoftwareGl) {
-      renderer.compile(scene, camera);
-    }
-    tick();
+    const unwatch=watchVisibility(mount,v=>{
+      visible=v;cancelAnimationFrame(frameId);frameId=0;
+      if(v){lastDraw=0;clock.getDelta();frameId=requestAnimationFrame(tick);}
+    });
 
     return () => {
       disposed = true;
+      unwatch();
+      renderer.domElement.removeEventListener('webglcontextlost',lost);
       cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
       ro.disconnect();
@@ -576,7 +566,7 @@ export const MindPrintBrain3D: React.FC<MindPrintBrain3DProps> = ({
         mount.removeChild(renderer.domElement);
       }
     };
-  }, [scanIndexRef, scrollProgressRef]);
+  }, [scanIndexRef,scrollProgressRef,quality]);
 
   return <div ref={mountRef} className="w-full h-full" />;
 };

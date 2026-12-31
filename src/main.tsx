@@ -1,6 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { startPerformanceGovernor } from './lib/performance';
 
 const legacy = new Set(['speed','scan','exposure','audit','contact','questions','demo','investigation','leadership','founder','field-ticket','licenses','approvals','sample-sheet','work']);
 const routeLegacyAnchor = () => {
@@ -11,6 +12,7 @@ const routeLegacyAnchor = () => {
   return false;
 };
 if (!routeLegacyAnchor()) {
+  startPerformanceGovernor();
   window.addEventListener('hashchange', routeLegacyAnchor);
   createRoot(document.getElementById('root')!).render(<App />);
 }

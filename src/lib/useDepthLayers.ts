@@ -3,10 +3,13 @@ import { useEffect, type RefObject } from 'react';
 /** Smooth multi-plane mouse parallax, matching the deployed Studio interaction.
  * Use direct compositor transforms, rather than rerendering all sections on each pointer move.
  */
+import { useQuality } from './performance';
+
 export function useDepthLayers(ref: RefObject<HTMLElement | null>) {
+  const quality=useQuality();
   useEffect(() => {
     const host = ref.current;
-    if (!host || !matchMedia('(hover: hover) and (pointer: fine)').matches ||
+    if (quality!=='full' || !host || !matchMedia('(hover: hover) and (pointer: fine)').matches ||
         matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const layers = Array.from(host.querySelectorAll<HTMLElement | SVGElement>('[data-depth-layer]'));
     const original = layers.map(el => [el.style.transform, el.style.transition, el.style.willChange] as const);
@@ -37,5 +40,5 @@ export function useDepthLayers(ref: RefObject<HTMLElement | null>) {
     host.addEventListener('pointermove',move,{passive:true});
     host.addEventListener('pointerleave',reset,{passive:true});
     return()=>{cancelAnimationFrame(raf);host.removeEventListener('pointermove',move);host.removeEventListener('pointerleave',reset);layers.forEach((el,i)=>{[el.style.transform,el.style.transition,el.style.willChange]=original[i];});};
-  },[ref]);
+  },[ref,quality]);
 }

@@ -1,3 +1,4 @@
+import { getQuality } from '../lib/performance';
 import { useRef, useState, type PointerEvent, type CSSProperties } from 'react';
 import { ArrowUpRight, FileText, FolderOpen, Folder } from 'lucide-react';
 import stayDry from '../assets/case-files/stay-dry-roofing.webp';
@@ -23,7 +24,7 @@ export function CaseFileFolder() {
     trigger.current?.style.setProperty('--case-ry', '0deg');
   }
   function tilt(e: PointerEvent<HTMLButtonElement>) {
-    if (open || e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (getQuality()!=='full' || open || e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box=e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty('--case-rx', ((.5 - (e.clientY-box.top)/box.height)*8).toFixed(2)+'deg');
     e.currentTarget.style.setProperty('--case-ry', (((e.clientX-box.left)/box.width-.5)*10).toFixed(2)+'deg');

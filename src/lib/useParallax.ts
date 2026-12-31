@@ -1,5 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 
+import { useQuality, watchVisibility } from './performance';
+
 export interface ParallaxState {
   /** Normalized scroll offset centered around 0 when element is centered in viewport (-1 to +1) */
   scroll: number;
@@ -13,6 +15,7 @@ export interface ParallaxState {
  * Automatically returns zeroed values when prefers-reduced-motion is enabled.
  */
 export function useParallax(ref: RefObject<HTMLElement | null>): ParallaxState {
+  const quality=useQuality();
   const [state, setState] = useState<ParallaxState>({ scroll: 0, mx: 0, my: 0 });
 
   useEffect(() => {
@@ -20,7 +23,7 @@ export function useParallax(ref: RefObject<HTMLElement | null>): ParallaxState {
     if (!el) return;
 
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mq.matches) return;
+    if (mq.matches || quality!=='full') {setState({scroll:0,mx:0,my:0});return;}
 
     let mx = 0;
     let my = 0;
@@ -29,6 +32,8 @@ export function useParallax(ref: RefObject<HTMLElement | null>): ParallaxState {
     let scroll = 0;
     let raf = 0;
     let alive = true;
+    let visible=false;
+    let dirtyScroll=true;
 
     const computeScroll = () => {
       const rect = el.getBoundingClientRect();
@@ -40,7 +45,8 @@ export function useParallax(ref: RefObject<HTMLElement | null>): ParallaxState {
 
     const tick = () => {
       raf = 0;
-      if (!alive) return;
+      if (!alive || !visible) return;
+      if(dirtyScroll){computeScroll();dirtyScroll=false;}
       mx += (targetMx - mx) * 0.1;
       my += (targetMy - my) * 0.1;
       setState({ scroll, mx, my });
@@ -50,15 +56,16 @@ export function useParallax(ref: RefObject<HTMLElement | null>): ParallaxState {
     };
 
     const schedule = () => {
-      if (!raf && alive) raf = requestAnimationFrame(tick);
+      if (!raf && alive && visible) raf = requestAnimationFrame(tick);
     };
 
     const onScroll = () => {
-      computeScroll();
+      dirtyScroll=true;
       schedule();
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if(!visible)return;
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       targetMx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
@@ -72,8 +79,7 @@ export function useParallax(ref: RefObject<HTMLElement | null>): ParallaxState {
       schedule();
     };
 
-    computeScroll();
-    schedule();
+    const unwatch=watchVisibility(el,v=>{visible=v;dirtyScroll=true;if(v)schedule();else {cancelAnimationFrame(raf);raf=0;}});
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
@@ -82,13 +88,14 @@ export function useParallax(ref: RefObject<HTMLElement | null>): ParallaxState {
 
     return () => {
       alive = false;
+      unwatch();
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerleave', onPointerLeave);
     };
-  }, [ref]);
+  }, [ref,quality]);
 
   return state;
 }

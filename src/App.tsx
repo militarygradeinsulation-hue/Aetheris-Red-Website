@@ -155,6 +155,15 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('Home');
 
+  useEffect(()=>{
+    if(typeof IntersectionObserver==='undefined')return;
+    const nodes=Array.from(document.querySelectorAll('main > section, main > div, footer'));
+    const io=new IntersectionObserver(entries=>{
+      for(const entry of entries)entry.target.classList.toggle('ae-offscreen',!entry.isIntersecting);
+    },{rootMargin:'40px'});
+    nodes.forEach(node=>io.observe(node));
+    return()=>{io.disconnect();nodes.forEach(node=>node.classList.remove('ae-offscreen'));};
+  },[]);
   const [coords, setCoords] = useState({
     x: '0487',
     y: '0271',
