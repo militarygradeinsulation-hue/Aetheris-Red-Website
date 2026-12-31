@@ -723,7 +723,7 @@ export const LeakScanSection: React.FC = () => {
 /* =========================================================================
    3. AETHERIS COMMAND SIGN-IN FULL-BLEED DISSOLVE SECTION
    ========================================================================= */
-export const CommandSection: React.FC = () => {
+export const CommandSection: React.FC<{onRequestAccess:()=>void}> = ({onRequestAccess}) => {
   const hostRef = useRef<HTMLElement>(null);
   const fieldRef = useRef<HTMLCanvasElement>(null);
   const wordRef = useRef<HTMLCanvasElement>(null);
@@ -847,7 +847,8 @@ export const CommandSection: React.FC = () => {
             Every system.
           </h2>
 
-        <a href="/portal" className="mt-7 block max-w-[360px] text-center px-4 py-3.5 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold rounded-[3px]">Open secure Client Portal →</a>
+        <button type="button" onClick={onRequestAccess} className="mt-7 block w-full max-w-[360px] text-center px-4 py-3.5 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold rounded-[3px]">Request Command Access →</button>
+        <a href="/portal" className="mt-3 block text-xs text-[#f6efe4] underline underline-offset-4">Already a client? Sign in to your secure portal</a>
         <p className="mt-4 text-xs sm:text-[13px] text-[#e8e0d4] leading-relaxed max-w-[360px]">
           A custom tailored company ecosystem connecting every department, every person, and every system to show cause and effect as a whole. Setting goals and outcomes with live ROI tracking has never been easier.
         </p>
