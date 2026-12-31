@@ -105,7 +105,7 @@ const DIRECTORY: Array<{
         sectionId: 'leaks',
         action: { kind: 'discovery', section: 'Surface Intelligence' },
       },
-      { label: 'Vulnerability Scan', sectionId: 'leaks', action: { kind: 'scan' } },
+      { label: 'Vulnerability Scan', sectionId: 'leaks', action: { kind: 'review', focus: 'Leak Scan' } },
       {
         label: 'Evidence & Validation',
         sectionId: 'leaks',
@@ -263,7 +263,7 @@ export default function App() {
                   {[
                     { label: 'Golden Report', action: () => setModal({ kind: 'golden-report', section: 'System Audit' }) },
                     { label: 'MindPrint', action: () => scrollToSection('mindprint', 'Solutions') },
-                    { label: 'Two-Minute Leak Scan', action: () => scrollToSection('leaks', 'Solutions') },
+                    { label: 'Leak Scan', action: () => scrollToSection('leaks', 'Solutions') },
                     { label: 'Aetheris Command', action: () => scrollToSection('command', 'Command') },
                     { label: 'The Extraordinary Podcast', action: () => scrollToSection('why', 'Solutions') },
                     { label: 'Audits & Pricing', action: () => scrollToSection('pricing', 'Reports') },
@@ -597,7 +597,7 @@ export default function App() {
                 <span>Request a Forensic Review</span>
                 <ArrowRightIcon className="w-4 h-3" />
               </button>
-              <a href="/?design=classic#speed" className="inline-flex mt-3 sm:ml-3 sm:mt-0 px-4 py-3 text-white underline font-semibold">Free leak scan →</a>
+              <button type="button" onClick={()=>setModal({kind:"review",focus:"Leak Scan"})} className="inline-flex mt-3 sm:ml-3 sm:mt-0 px-4 py-3 text-white underline font-semibold">Request a leak scan →</button>
             </div>
           </div>
 
@@ -676,7 +676,7 @@ export default function App() {
         <MindPrintSection onOpenModal={setModal} />
 
         {/* ================= SCREEN 3: TWO-MINUTE LEAK SCAN ================= */}
-        <LeakScanSection />
+        <LeakScanSection onRequestScan={()=>setModal({kind:"review",focus:"Leak Scan"})} />
 
         {/* ================= SCREEN 4: AETHERIS COMMAND ================= */}
         <CommandSection onRequestAccess={() => setModal({ kind: 'review', focus: 'Aetheris Command' })} />
@@ -714,7 +714,7 @@ export default function App() {
 
         <nav aria-label="Resources" className="flex flex-wrap items-center justify-center gap-4 font-mono text-xs">
           {[
-            ['Client portal','/portal'], ['Free leak scan','/?design=classic#speed'],
+            ['Client portal','/portal'],
             ['Audit & pricing','/margin-leak-audit'], ['Sample audit','/sample-audit'],
             ['Calculator','/calculator'], ['Owner Score','/owner-score'],
             ['Leak Ledger','/leak-ledger'], ['Data security','/security'], ['Our work','/work'],

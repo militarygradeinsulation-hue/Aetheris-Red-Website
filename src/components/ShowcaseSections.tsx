@@ -1,7 +1,7 @@
 import { CommandDemo } from './CommandDemo';
 import { ScannerCardStream } from './ScannerCardStream';
 import React, { useEffect, useRef, useState } from 'react';
-import { createDissolveEngine, type DissolveController } from '../lib/aeDissolve';
+import { createDissolveEngine } from '../lib/aeDissolve';
 import { useParallax } from '../lib/useParallax';
 import { AetherisMark, AetherisSeal, ArrowRightIcon } from './Icons';
 import type { ModalType } from './InteractiveModals';
@@ -483,59 +483,18 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
 /* =========================================================================
    2. TWO-MINUTE LEAK SCAN FULL-BLEED SPLIT SECTION
    ========================================================================= */
-const LEAK_PINS = [
-  {
-    id: 'C2',
-    at: 0.24,
-    left: '14%',
-    top: '16%',
-    what: 'Staff emails on a public page',
-    why: 'A competitor can contact your team.',
-  },
-  {
-    id: 'H3',
-    at: 0.42,
-    left: '68%',
-    top: '21%',
-    what: 'Old subdomain still open',
-    why: 'It shows a page you forgot.',
-  },
-  {
-    id: 'E4',
-    at: 0.56,
-    left: '38%',
-    top: '36%',
-    what: 'Price file open to search',
-    why: 'Buyers and competitors can read it.',
-  },
-  {
-    id: 'J5',
-    at: 0.72,
-    left: '85%',
-    top: '47%',
-    what: 'Quote form sends to nobody',
-    why: 'Each request is a lost lead.',
-  },
-  {
-    id: 'B6',
-    at: 0.88,
-    left: '9%',
-    top: '62%',
-    what: 'Ad tag counts each lead twice',
-    why: 'Your ad reports are wrong.',
-  },
+const SCAN_SCOPE = [
+  ['Public exposure', 'Review visible staff information, public documents and asset exposure.'],
+  ['Domain hygiene', 'Review public-facing domains, subdomains and configuration.'],
+  ['Lead capture', 'Assess quote and contact intake for potential delivery issues.'],
+  ['Tracking integrity', 'Review analytics and conversion tracking for potential discrepancies.'],
 ];
 
-export const LeakScanSection: React.FC = () => {
+export const LeakScanSection: React.FC<{onRequestScan:()=>void}> = ({onRequestScan}) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLCanvasElement>(null);
   const wordRef = useRef<HTMLCanvasElement>(null);
-  const fxRef = useRef<DissolveController | null>(null);
-  const rafRef = useRef<number>(0);
   const leakPx = useParallax(hostRef);
-
-  const [p, setP] = useState(1);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!hostRef.current || !fieldRef.current) return;
@@ -557,38 +516,8 @@ export const LeakScanSection: React.FC = () => {
       showBeam: false,
       intro: false,
     });
-    fxRef.current = fx;
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      fx.destroy();
-    };
+    return () => fx.destroy();
   }, []);
-
-  const runScan = () => {
-    if (busy || !fxRef.current) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      fxRef.current.setProgress(0.72);
-      setP(1);
-      return;
-    }
-    const t0 = performance.now();
-    setBusy(true);
-    setP(0);
-    const tick = () => {
-      const next = Math.min(1, (performance.now() - t0) / 5500);
-      fxRef.current?.setProgress(-0.2 + 0.92 * next);
-      setP(next);
-      if (next < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        setBusy(false);
-      }
-    };
-    rafRef.current = requestAnimationFrame(tick);
-  };
-
-  const secs = Math.round(p * 112);
-  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 
   return (
     <section
@@ -631,27 +560,6 @@ export const LeakScanSection: React.FC = () => {
           </span>
         </div>
 
-        {/* Red corner-bracket target pins */}
-        {LEAK_PINS.map((pin) => {
-          const on = p >= pin.at;
-          return (
-            <div
-              key={pin.id}
-              className="pointer-events-none absolute z-30 transition-opacity duration-300"
-              style={{ left: pin.left, top: pin.top, opacity: on ? 1 : 0 }}
-            >
-              <div className="relative w-12 h-12 sm:w-16 sm:h-16">
-                <span className="absolute top-0 left-0 w-3 h-3 border-t-[2.5px] border-l-[2.5px] border-[#ff3a2e]" />
-                <span className="absolute top-0 right-0 w-3 h-3 border-t-[2.5px] border-r-[2.5px] border-[#ff3a2e]" />
-                <span className="absolute bottom-0 left-0 w-3 h-3 border-b-[2.5px] border-l-[2.5px] border-[#ff3a2e]" />
-                <span className="absolute bottom-0 right-0 w-3 h-3 border-b-[2.5px] border-r-[2.5px] border-[#ff3a2e]" />
-                <span className="absolute -top-3 -right-5 px-2 py-0.5 bg-[#060606] border border-[#f6efe4]/80 font-mono text-[11px] font-semibold text-[#f6efe4]">
-                  {pin.id}
-                </span>
-              </div>
-            </div>
-          );
-        })}
       </div>
 
       {/* Right dark findings panel */}
@@ -666,54 +574,20 @@ export const LeakScanSection: React.FC = () => {
             The Golden Report for Leaks shows how your entire system is actually operating, with details Google and agencies are afraid to show or tell you.
           </p>
 
-          <div className="mt-7 flex items-baseline justify-between font-mono text-sm">
-            <span className="text-[#f6efe4]">{busy ? 'Scan in progress' : 'Scan complete'}</span>
-            <span className="font-semibold tabular-nums text-[#f6efe4]">{clock}</span>
-          </div>
-          <div className="mt-2.5 h-2.5 bg-[#4a0605] overflow-hidden">
-            <div
-              className="h-full bg-[#e81911] transition-all duration-75"
-              style={{ width: `${Math.round(p * 100)}%` }}
-            />
-          </div>
-
-          <ol className="mt-6 divide-y divide-[#f6efe4]/22 border-t border-b border-[#f6efe4]/22">
-            {LEAK_PINS.map((pin) => {
-              const on = p >= pin.at;
-              return (
-                <li
-                  key={pin.id}
-                  className="grid grid-cols-[44px_1fr] gap-x-3 py-4 transition-opacity duration-300"
-                  style={{ opacity: on ? 1 : 0.2 }}
-                >
-                  <span className="font-mono font-semibold text-sm text-[#ff5b52] tabular-nums">
-                    {pin.id}
-                  </span>
-                  <div>
-                    <div className="font-semibold text-[16px] leading-snug text-[#f6efe4]">
-                      {pin.what}
-                    </div>
-                    <div className="text-sm text-[#cfc7ba] mt-0.5 leading-snug">{pin.why}</div>
-                  </div>
-                </li>
-              );
-            })}
+          <div className="mt-7 font-mono text-xs uppercase tracking-[0.18em] text-[#ff5b52]">What we can review</div>
+          <ol className="mt-3 divide-y divide-[#f6efe4]/22 border-t border-b border-[#f6efe4]/22">
+            {SCAN_SCOPE.map(([label, description],index) => (
+              <li key={label} className="grid grid-cols-[44px_1fr] gap-x-3 py-4">
+                <span className="font-mono font-semibold text-sm text-[#ff5b52]">{String(index+1).padStart(2,'0')}</span>
+                <div><div className="font-semibold text-[16px] text-[#f6efe4]">{label}</div><div className="text-sm text-[#cfc7ba] mt-0.5">{description}</div></div>
+              </li>
+            ))}
           </ol>
         </div>
-
         <div className="mt-8">
-          <button
-            type="button"
-            onClick={runScan}
-            disabled={busy}
-            className="w-full py-3.5 bg-[#c8120d] hover:bg-[#e51911] disabled:opacity-65 text-white font-semibold text-base rounded-[3px] transition-colors"
-          >
-            {busy ? 'Playing demo...' : 'Replay scan demo'}
-          </button>
-          <p className="mt-3 text-xs text-[#cfc7ba]">
-            Sample findings. Not a real company.
-          </p>
-          <a href="/?design=classic#speed" className="mt-3 block underline text-white">Run the actual free scan →</a>
+          <button type="button" onClick={onRequestScan} className="w-full py-3.5 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-base rounded-[3px] transition-colors">Request a Leak Scan →</button>
+          <p className="mt-3 text-xs text-[#cfc7ba]">Tell us about your business. No results are shown until your systems are actually reviewed.</p>
+          <div className="mt-3 flex flex-wrap gap-4 text-xs text-white"><a className="underline" href={BUSINESS_INFO.emailHref}>Email Aetheris</a><a className="underline" href={BUSINESS_INFO.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></div>
         </div>
       </div>
     </section>
@@ -856,7 +730,7 @@ export const CommandSection: React.FC<{onRequestAccess:()=>void}> = ({onRequestA
           Contact Aetheris for Command workspace scope.
         </p>
         </div>
-      </div><div className="lg:col-span-7"><CommandDemo compact /></div></div>
+      </div><div className="lg:col-span-7"><CommandDemo compact onRequestAccess={onRequestAccess} /></div></div>
     </section>
   );
 };
@@ -1055,14 +929,14 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
       price: '$1,200',
       term: '90-minute session',
       desc: 'Investigator-led review of workflow bottlenecks, margin leaks, time waste, and operational handoff breaks.',
-      focus: 'AI Business Audit', href: '/margin-leak-audit',
+      focus: 'AI Business Audit',
     },
     {
       name: 'AI Setup Audit',
       price: '$1,200',
       term: '90-minute session',
       desc: 'Forensic audit of your current AI tools, configuration hygiene, prompts, privacy rules, and team governance.',
-      focus: 'AI Setup Audit', href: '/ai-setup-audit',
+      focus: 'AI Setup Audit',
     },
     {
       name: 'Combined AI Audit',
@@ -1070,28 +944,28 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
       term: 'Two 90-min sessions · Save $400',
       featured: true,
       desc: 'Bundles both audits with a full resource pack targeted within 60 minutes: recordings, transcripts, executive summary, time and money leak estimates, prompts, templates, and a 30/60/90-day action plan.',
-      focus: 'Combined AI Audit', href: '/combined-ai-audit',
+      focus: 'Combined AI Audit',
     },
     {
       name: 'Leak Watch / Command',
       price: 'Custom',
       term: 'Contact for scope',
       desc: 'Company-wide profit monitoring checking jobs, invoices, purchases, and payments on schedule with custom rules and recurring leadership reports.',
-      focus: 'Aetheris Command', href: '/portal',
+      focus: 'Aetheris Command',
     },
     {
       name: 'One-on-One AI Training',
       price: 'Custom',
       term: 'Owner / executive track',
       desc: 'Hands-on working sessions building custom prompt workflows, operating instructions, and repeatable handoffs.',
-      focus: 'One-on-One AI Training', href: '/founder-training',
+      focus: 'One-on-One AI Training',
     },
     {
       name: 'Enterprise Team Training & Advisory',
       price: 'Custom',
       term: 'Workshops & monthly roadmap',
       desc: 'Role-based workshops teaching internal teams safe, effective AI workflows paired with ongoing monthly strategic advisory.',
-      focus: 'Enterprise AI Team Training', href: '/enterprise-training',
+      focus: 'Enterprise AI Team Training',
     },
   ];
 
@@ -1185,14 +1059,14 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
         </div>
 
         <nav className="flex flex-wrap gap-4 text-sm text-white" aria-label="Live tools">
-          <a href="/?design=classic#speed" className="underline">Run actual free scan →</a>
+          <button type="button" className="underline" onClick={()=>onOpenModal({kind:"review",focus:"Leak Scan"})}>Request a leak scan →</button>
           <a href="/sample-audit" className="underline">View actual audit →</a>
           <a href="/podcast" className="underline">Apply to be a podcast guest →</a>
           <a href="https://forensicai.technology" className="underline">Open Mindprint →</a>
-          <a href="https://aetheriscommand.lovable.app/command" className="underline">Open Command →</a>
+          <button type="button" className="underline" onClick={()=>onOpenModal({kind:"review",focus:"Aetheris Command"})}>Request Command Access →</button>
         </nav>
         {/* Connected Forensics Ecosystem Radar */}
-        <CommandDemo />
+        <CommandDemo onRequestAccess={()=>onOpenModal({kind:"review",focus:"Aetheris Command"})} />
 
         {/* Audits, Training & Pricing */}
         <div id="pricing">
@@ -1224,16 +1098,16 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
                   <p className="text-sm text-[#cfc7ba] leading-relaxed mb-6">{item.desc}</p>
                 </div>
 
-                <a href={item.href}
+                <button type="button" onClick={()=>onOpenModal({kind:"review",focus:item.focus,service:{name:item.name,price:item.price,term:item.term,description:item.desc}})}
                   className={`inline-flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold border transition-colors ${
                     item.featured
                       ? 'bg-[#c8120d] border-[#c8120d] hover:bg-[#e51911] text-white'
                       : 'border-[#f6efe4]/30 hover:border-[#e81911] hover:bg-[#c8120d]/15 text-[#f6efe4]'
                   }`}
                 >
-                  <span>View service</span>
+                  <span>Request service</span>
                   <ArrowRightIcon className="w-4 h-3" />
-                </a>
+                </button>
               </div>
             ))}
           </div>
@@ -1299,12 +1173,12 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
                 <span>Claim Your Advantage</span>
                 <ArrowRightIcon className="w-4 h-3" />
               </button>
-              <a
-                href="/?design=classic#speed"
+              <button type="button"
+                onClick={()=>onOpenModal({kind:"review",focus:"Leak Scan"})}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-tactical text-xs uppercase tracking-[0.14em] transition-colors"
               >
-                Run 2-Min Leak Scan
-              </a>
+                Request a Leak Scan
+              </button>
             </div>
           </div>
         </div>

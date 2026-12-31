@@ -1,58 +1,25 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { X, Check, ArrowRight, ShieldAlert, Lock, Eye, FileText, Mail } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Check, ArrowRight, ShieldAlert, Lock, Eye, FileText } from 'lucide-react';
 import { AetherisMark, AetherisSeal } from './Icons';
+
+type ServiceDetails = {name:string;price:string;term:string;description:string};
 
 export type ModalType =
   | null
-  | { kind: 'review'; focus?: string }
-  | { kind: 'scan' }
+  | { kind: 'review'; focus?: string; service?:ServiceDetails }
   | { kind: 'golden-report'; section?: string }
   | { kind: 'command'; section?: string }
   | { kind: 'mindprint'; section?: string }
   | { kind: 'discovery'; section?: string }
   | { kind: 'pillar'; pillar: 'FIND' | 'FIX' | 'WATCH' | 'GROW' }
   | { kind: 'about' }
-  | { kind: 'legal'; doc: 'Privacy' | 'Terms' | 'Use Policy' | 'Contact' }
-  | { kind: 'concept' };
+  | { kind: 'legal'; doc: 'Privacy' | 'Terms' | 'Use Policy' | 'Contact' };
 
 interface ModalHostProps {
   modal: ModalType;
   onClose: () => void;
   onOpenModal: (next: ModalType) => void;
 }
-
-const SCAN_PINS = [
-  {
-    id: 'C2',
-    at: 0.24,
-    what: 'Staff emails exposed on public pages',
-    why: 'Direct spear-phishing and competitor outreach surface left unmasked.',
-  },
-  {
-    id: 'H3',
-    at: 0.41,
-    what: 'Legacy staging subdomain still reachable',
-    why: 'Indexed deployment reveals outdated pricing and internal route hints.',
-  },
-  {
-    id: 'E4',
-    at: 0.57,
-    what: 'Rate card PDF open to search crawlers',
-    why: 'Prospective buyers and competitors can download unapproved margins.',
-  },
-  {
-    id: 'J5',
-    at: 0.74,
-    what: 'Quote intake form silently drops submissions',
-    why: 'Broken webhook drops high-intent inbound requests with zero alert.',
-  },
-  {
-    id: 'B6',
-    at: 0.89,
-    what: 'Ad conversion tag fires twice per lead',
-    why: 'Overstates paid acquisition performance and skews budget allocation.',
-  },
-];
 
 const PILLAR_CONTENT = {
   FIND: {
@@ -140,10 +107,7 @@ export const ModalHost: React.FC<ModalHostProps> = ({ modal, onClose, onOpenModa
         </button>
 
         {modal.kind === 'review' && (
-          <ReviewFormView initialFocus={modal.focus} onClose={onClose} />
-        )}
-        {modal.kind === 'scan' && (
-          <LeakScanView onRequestReview={() => onOpenModal({ kind: 'review', focus: 'Two-Minute Leak Scan Follow-Up' })} />
+          <ReviewFormView key={modal.focus} initialFocus={modal.focus} service={modal.service} onClose={onClose} />
         )}
         {modal.kind === 'golden-report' && (
           <GoldenReportView
@@ -166,7 +130,7 @@ export const ModalHost: React.FC<ModalHostProps> = ({ modal, onClose, onOpenModa
         {modal.kind === 'discovery' && (
           <DiscoveryView
             section={modal.section}
-            onLaunchScan={() => onOpenModal({ kind: 'scan' })}
+            onLaunchScan={() => onOpenModal({ kind: 'review', focus: 'Leak Scan' })}
             onRequestReview={() => onOpenModal({ kind: 'review', focus: 'Discovery & Surface Intelligence' })}
           />
         )}
@@ -174,26 +138,24 @@ export const ModalHost: React.FC<ModalHostProps> = ({ modal, onClose, onOpenModa
           <PillarView
             pillar={modal.pillar}
             onRequestReview={() => onOpenModal({ kind: 'review', focus: `${modal.pillar} Phase` })}
-            onLaunchScan={() => onOpenModal({ kind: 'scan' })}
+            onLaunchScan={() => onOpenModal({ kind: 'review', focus: 'Leak Scan' })}
           />
         )}
         {modal.kind === 'about' && (
           <AboutView
             onRequestReview={() => onOpenModal({ kind: 'review', focus: 'General Forensic Review' })}
-            onLaunchScan={() => onOpenModal({ kind: 'scan' })}
+            onLaunchScan={() => onOpenModal({ kind: 'review', focus: 'Leak Scan' })}
           />
         )}
         {modal.kind === 'legal' && <LegalView doc={modal.doc} onOpenReview={() => onOpenModal({ kind: 'review', focus: 'General Inquiry' })} />}
-        {modal.kind === 'concept' && (
-          <ConceptNoticeView onLaunchScan={() => onOpenModal({ kind: 'scan' })} />
-        )}
       </div>
     </div>
   );
 };
 
-const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> = ({
+const ReviewFormView: React.FC<{ initialFocus?: string; service?:ServiceDetails; onClose: () => void }> = ({
   initialFocus,
+  service,
   onClose,
 }) => {
   const [name, setName] = useState('');
@@ -275,12 +237,13 @@ const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> =
         </div>
       </div>
       <h2 className="font-display text-3xl sm:text-4xl font-bold leading-tight mb-2">
-        Request a forensic <span className="text-[#e81911]">review.</span>
+        {service ? <>Request <span className="text-[#e81911]">{service.name}</span></> : <>Request a forensic <span className="text-[#e81911]">review.</span></>}
       </h2>
       <p className="text-[#c9c1b4] text-sm sm:text-base mb-6 max-w-xl">
         Direct, confidential review of your public systems, lead capture, and exposure points. No obligation and no long-term contracts.
       </p>
 
+      {service && <div className="mb-6 p-4 border border-[#e81911]/50 ae-glass-card"><div className="flex flex-wrap items-baseline gap-4"><span className="font-display font-bold text-xl text-[#ff5b52]">{service.price}</span><span className="font-mono text-xs uppercase text-[#c9c1b4]">{service.term}</span></div><p className="mt-2 text-sm text-[#e8e0d4]">{service.description}</p></div>}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div
           className="grid grid-cols-1 sm:grid-cols-2 gap-4 ae-glitch-field"
@@ -341,7 +304,8 @@ const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> =
               <option value="Aetheris Command">Aetheris Command: Company Ecosystem</option>
               <option value="MindPrint Analysis">MindPrint: People Intelligence</option>
               <option value="Discovery & Surface Intelligence">Discovery: Surface & Vulnerability Scan</option>
-              <option value="Two-Minute Leak Scan Follow-Up">Two-Minute Leak Scan Follow-Up</option>
+              <option value="Leak Scan">Leak Scan</option>
+              {['AI Business Audit','AI Setup Audit','Combined AI Audit','One-on-One AI Training','Enterprise AI Team Training','FIND Phase','FIX Phase','WATCH Phase','GROW Phase','General Inquiry'].map(option=><option key={option} value={option}>{option}</option>)}
               <option value="General Forensic Review">General Forensic Review</option>
             </select>
           </label>
@@ -381,129 +345,6 @@ const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> =
           </button>
         </div>
       </form>
-    </div>
-  );
-};
-
-const LeakScanView: React.FC<{ onRequestReview: () => void }> = ({ onRequestReview }) => {
-  const [progress, setProgress] = useState(1);
-  const [busy, setBusy] = useState(false);
-  const rafRef = useRef<number>(0);
-
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
-
-  const runScan = () => {
-    if (busy) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setProgress(1);
-      return;
-    }
-    setBusy(true);
-    setProgress(0);
-    const start = performance.now();
-    const tick = () => {
-      const p = Math.min(1, (performance.now() - start) / 4800);
-      setProgress(p);
-      if (p < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        setBusy(false);
-      }
-    };
-    rafRef.current = requestAnimationFrame(tick);
-  };
-
-  const secs = Math.round(progress * 112);
-  const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-12">
-      <div className="relative md:col-span-5 min-h-[220px] md:min-h-[520px] overflow-hidden bg-black">
-        <img
-          src="/red-release/assets/aetheris/two_minute_leak_scan_0.webp"
-          alt="Monochrome city buildings at night representing exposed business systems"
-          className="w-full h-full object-cover opacity-80"
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 bg-[#ab0b09]/78 transition-all duration-75"
-          style={{ height: `${Math.round(progress * 100)}%`, mixBlendMode: 'multiply' }}
-        />
-        <div
-          className="absolute inset-x-0 h-[2px] bg-[#f6efe4] ae-scanline-glow"
-          style={{ top: `${Math.round(progress * 100)}%` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/50 p-6 flex flex-col justify-between">
-          <div className="flex items-center gap-2 font-display font-bold tracking-[0.1em] text-sm">
-            <AetherisMark className="w-5 h-4" />
-            <span>AETHERIS</span>
-          </div>
-          <div>
-            <div className="font-mono text-[11px] tracking-[0.18em] text-[#f6efe4]/80 uppercase">
-              Sample Demonstration
-            </div>
-            <div className="font-display text-2xl font-bold mt-1">Two-minute leak scan</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="md:col-span-7 p-6 sm:p-8 flex flex-col">
-        <h2 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
-          See what your systems <span className="text-[#e81911]">hide.</span>
-        </h2>
-
-        <div className="mt-5 flex items-baseline justify-between font-mono text-sm">
-          <span className="text-[#c9c1b4]">{busy ? 'Scan in progress' : 'Scan complete'}</span>
-          <span className="font-semibold tabular-nums text-[#f6efe4]">{clock}</span>
-        </div>
-        <div className="mt-2 h-2.5 bg-[#470605] overflow-hidden">
-          <div
-            className="h-full bg-[#e81911] transition-all duration-75"
-            style={{ width: `${Math.round(progress * 100)}%` }}
-          />
-        </div>
-
-        <ol className="mt-5 divide-y divide-[#f6efe4]/18 border-t border-b border-[#f6efe4]/18">
-          {SCAN_PINS.map((pin) => {
-            const visible = progress >= pin.at;
-            return (
-              <li
-                key={pin.id}
-                className="grid grid-cols-[44px_1fr] gap-x-3 py-3 transition-opacity duration-200"
-                style={{ opacity: visible ? 1 : 0.2 }}
-              >
-                <span className="font-mono font-semibold text-sm text-[#ff5b52] tabular-nums">
-                  {pin.id}
-                </span>
-                <div>
-                  <div className="font-semibold text-sm sm:text-[15px] text-[#f6efe4]">{pin.what}</div>
-                  <div className="text-xs sm:text-sm text-[#b9b1a4] mt-0.5">{pin.why}</div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={runScan}
-            disabled={busy}
-            className="px-5 py-2.5 bg-[#c8120d] hover:bg-[#e51911] disabled:opacity-60 text-white font-semibold text-sm transition-colors"
-          >
-            {busy ? 'Scanning...' : 'Replay Scan Demo'}
-          </button>
-          <button
-            type="button"
-            onClick={onRequestReview}
-            className="px-5 py-2.5 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-medium text-sm transition-colors"
-          >
-            Request Real Scan
-          </button>
-        </div>
-        <span className="mt-3 text-xs text-[#8f877b]">
-          Sample findings shown above. Not an active scan of a real company.
-        </span><a className="mt-3 text-sm underline text-white" href="/?design=classic#speed">Run the actual free website scan →</a>
-      </div>
     </div>
   );
 };
@@ -632,20 +473,6 @@ const CommandSignInView: React.FC<{ section?: string; onRequestAccess: () => voi
   section,
   onRequestAccess,
 }) => {
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Enter a valid work email address.');
-      return;
-    }
-    setError('');
-    setSent(true);
-  };
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-12">
       <div className="relative md:col-span-5 min-h-[200px] md:min-h-[420px] overflow-hidden bg-black">
@@ -672,19 +499,13 @@ const CommandSignInView: React.FC<{ section?: string; onRequestAccess: () => voi
           <Lock className="w-4 h-4" />
           {section || 'Client Intelligence Portal'}
         </div>
-        <h3 className="font-display text-3xl font-bold mb-2">Sign in to Command</h3>
+        <h3 className="font-display text-3xl font-bold mb-2">Request Command Access</h3>
         <p className="text-sm text-[#c9c1b4] mb-6">
-          Sign in using your existing Aetheris account. Authentication is handled by the secure portal.
+          Tell us about your business to request a Command workspace. Existing clients can still sign in securely.
         </p>
 
-        <a href="/portal" className="mb-5 inline-flex items-center justify-center gap-3 px-6 py-3 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm">Open secure Client Portal <ArrowRight className="w-4 h-4" /></a>
-        <button
-          type="button"
-          onClick={onRequestAccess}
-          className="text-left font-mono text-xs text-[#c9c1b4] hover:text-white underline underline-offset-4"
-        >
-          Need workspace access? Request a forensic review →
-        </button>
+        <button type="button" onClick={onRequestAccess} className="mb-5 inline-flex items-center justify-center gap-3 px-6 py-3 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm">Request Command Access <ArrowRight className="w-4 h-4" /></button>
+        <a href="/portal" className="text-left font-mono text-xs text-[#c9c1b4] hover:text-white underline underline-offset-4">Already a client? Sign in to your secure portal</a>
       </div>
     </div>
   );
@@ -789,7 +610,7 @@ const DiscoveryView: React.FC<{
         onClick={onLaunchScan}
         className="inline-flex items-center gap-3 px-6 py-3 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm transition-colors"
       >
-        Launch 2-Minute Scan Demo
+        Request a Leak Scan
         <ArrowRight className="w-4 h-4" />
       </button>
       <button
@@ -838,7 +659,7 @@ const PillarView: React.FC<{
           onClick={onLaunchScan}
           className="px-6 py-3 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-medium text-sm transition-colors"
         >
-          View Sample Scan
+          Request a Leak Scan
         </button>
       </div>
     </div>
@@ -919,7 +740,7 @@ const AboutView: React.FC<{ onRequestReview: () => void; onLaunchScan: () => voi
         onClick={onLaunchScan}
         className="px-6 py-3 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-medium text-sm transition-colors"
       >
-        Run 2-Min Leak Scan Demo
+        Request a Leak Scan
       </button>
     </div>
   </div>
@@ -970,28 +791,6 @@ const LegalView: React.FC<{
     </div>
   );
 };
-
-const ConceptNoticeView: React.FC<{ onLaunchScan: () => void }> = ({ onLaunchScan }) => (
-  <div className="p-8 sm:p-10">
-    <div className="inline-block px-2.5 py-1 border border-[#e81911] text-[#ff5b52] font-mono text-[11px] tracking-[0.18em] uppercase mb-4">
-      Concept / Not Live
-    </div>
-    <h2 className="font-display text-3xl font-bold mb-3">
-      Interactive design mockup for Aetheris Technology.
-    </h2>
-    <p className="text-[#c9c1b4] leading-relaxed mb-6">
-      Move your cursor across the main stage to sweep the pixel-dissolve field and inspect the refinery underneath. Click anywhere on the field to trigger a forensic rescan sweep, or open the interactive two-minute leak scan demonstration below.
-    </p>
-    <button
-      type="button"
-      onClick={onLaunchScan}
-      className="inline-flex items-center gap-3 px-6 py-3 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm transition-colors"
-    >
-      Launch 2-Minute Leak Scan Demo
-      <ArrowRight className="w-4 h-4" />
-    </button>
-  </div>
-);
 
 interface WelcomeCtaModalProps {
   open: boolean;
