@@ -1,9 +1,10 @@
+import { CommandDemo } from './CommandDemo';
+import { ScannerCardStream } from './ScannerCardStream';
 import React, { useEffect, useRef, useState } from 'react';
 import { createDissolveEngine, type DissolveController } from '../lib/aeDissolve';
 import { useParallax } from '../lib/useParallax';
 import { AetherisMark, AetherisSeal, ArrowRightIcon } from './Icons';
 import type { ModalType } from './InteractiveModals';
-import { AetherisRadar } from './AetherisRadar';
 import { MindPrintBrain3D, type ProjectedBrainNode } from './MindPrintBrain3D';
 
 export const BUSINESS_INFO = {
@@ -30,7 +31,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
   const wordRef = useRef<HTMLCanvasElement>(null);
   const marksRef = useRef<HTMLCanvasElement>(null);
 
-  const scrollProgressRef = useRef(0);
+  const scrollProgressRef = useRef(0.34);
   const scanIndexRef = useRef(0);
   const lineRefs = useRef<Array<SVGPathElement | null>>([]);
   const dotRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -38,7 +39,8 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
   const [activeNode, setActiveNode] = useState<'Remembers' | 'Decides' | 'Reacts'>('Decides');
   const [scanIndex, setScanIndex] = useState(0);
   const [phase, setPhase] = useState<0 | 1 | 2>(0);
-  const [scrollPct, setScrollPct] = useState(0);
+  const [scrollPct, setScrollPct] = useState(34);
+  const [brainMode,setBrainMode]=useState<'auto'|0|1|2>('auto');
   const [hudHidden, setHudHidden] = useState(false);
 
   const scanNodes: Array<{
@@ -80,7 +82,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
     {
       code: 'EMO-07',
       key: 'Reacts',
-      label: 'Emotion from photos',
+      label: 'Visual context',
       status: 'MAPPED',
       labelX: 87,
       labelY: 34,
@@ -111,32 +113,18 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
     scanIndexRef.current = scanIndex;
   }, [scanIndex]);
 
-  // Scroll-linked choreography: 0.0-0.34 forward, 0.34-0.68 turn left, 0.68-1.0 X-ray
+  // Studio-style autonomous scan; angle buttons lock the viewpoint without scroll hijacking.
   useEffect(() => {
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const track = trackRef.current;
-      if (!track) return;
-      const rect = track.getBoundingClientRect();
-      const total = Math.max(1, rect.height - window.innerHeight);
-      const raw = Math.max(0, Math.min(1, -rect.top / total));
-      scrollProgressRef.current = raw;
-      setScrollPct(Math.round(raw * 100));
-      setPhase(raw < 0.34 ? 0 : raw < 0.68 ? 1 : 2);
+    const apply = (angle:0|1|2) => {
+      scrollProgressRef.current = [0.34,0.62,0.96][angle];
+      setPhase(angle); setScrollPct(Math.round(scrollProgressRef.current*100));
     };
-    const onScroll = () => {
-      if (!raf) raf = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, []);
+    if(brainMode!=='auto'){apply(brainMode);return;}
+    let angle:0|1|2=0;apply(angle);
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const id=window.setInterval(()=>{angle=((angle+1)%3) as 0|1|2;apply(angle);},4200);
+    return()=>window.clearInterval(id);
+  },[brainMode]);
 
   // Dissolve crimson 8-bit flame field
   useEffect(() => {
@@ -206,15 +194,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
     });
   };
 
-  const jumpToPhase = (target: 0 | 1 | 2) => {
-    const val = target === 0 ? 0.25 : target === 1 ? 0.62 : 0.96;
-    const track = trackRef.current;
-    if (track) {
-      const top = track.getBoundingClientRect().top + window.scrollY;
-      const total = Math.max(1, track.offsetHeight - window.innerHeight);
-      window.scrollTo({ top: top + total * val, behavior: 'smooth' });
-    }
-  };
+  const jumpToPhase = (target:0|1|2) => setBrainMode(target);
 
   const currentScanNode = scanNodes[scanIndex];
   const isXrayPhase = phase === 2;
@@ -225,12 +205,12 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
     <section
       id="mindprint"
       ref={trackRef}
-      className="relative w-full h-[210vh] md:h-[250vh] bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15"
+      className="relative w-full bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15"
     >
       {/* Sticky full-viewport WebGL 3D stage */}
       <div
         ref={hostRef}
-        className="sticky top-[62px] w-full h-[calc(100svh-62px)] min-h-[560px] max-h-[960px] overflow-hidden bg-[#060606] select-none"
+        className="relative w-full min-h-[680px] sm:min-h-[760px] lg:h-[820px] overflow-hidden bg-[#060606] select-none"
       >
         {/* Subtle radial backlight shifting cool cyan in X-ray mode */}
         <div
@@ -454,7 +434,8 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
           </div>
           <div className="bg-[#120707]/92 border border-[#f6efe4]/26 px-4 py-2.5 sm:px-5 sm:py-3 flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button type="button" onClick={()=>setBrainMode('auto')} aria-pressed={brainMode==='auto'} className="px-2.5 py-1 font-tactical text-[10px] uppercase border border-[#f6efe4]/30 text-white">Auto Cycle</button>
                 {(['Forward', 'Left', 'X-Ray'] as const).map((label, idx) => (
                   <button
                     key={label}
@@ -473,7 +454,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
                 ))}
               </div>
               <div className="flex items-center gap-2 font-tactical text-[10px] tracking-[0.12em] text-[#cfc7ba] uppercase">
-                <span>Scan</span>
+                <span>{brainMode==='auto'?'Autonomous 3D Scan':'Locked Angle'}</span>
                 <div className="w-20 sm:w-28 h-[3px] bg-[#f6efe4]/18 overflow-hidden">
                   <div
                     className="h-full transition-all duration-100"
@@ -487,9 +468,9 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
               </div>
             </div>
             <div className="hidden sm:grid grid-cols-4 gap-3 pt-2 border-t border-[#f6efe4]/16 text-[12px] font-sans text-[#e8e0d4]">
-              <span className="text-left">Every word from day one</span>
-              <span className="text-center">Emotion &amp; taste from photos</span>
-              <span className="text-center">Complete operating equation</span>
+              <span className="text-left">Written evidence</span>
+              <span className="text-center">Communication signals</span>
+              <span className="text-center">Decision patterns</span>
               <span className="text-right">Interpretive profile</span>
             </div>
           </div>
@@ -749,9 +730,6 @@ export const CommandSection: React.FC = () => {
   const marksRef = useRef<HTMLCanvasElement>(null);
   const cmdPx = useParallax(hostRef);
 
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
-  const [sent, setSent] = useState(false);
   const [glitchKey, setGlitchKey] = useState(0);
 
   useEffect(() => {
@@ -799,21 +777,11 @@ export const CommandSection: React.FC = () => {
     return () => fx.destroy();
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Enter a valid work email address.');
-      return;
-    }
-    setError('');
-    setSent(true);
-  };
-
   return (
     <section
       id="command"
       ref={hostRef}
-      className="relative w-full h-[640px] sm:h-[720px] lg:h-[820px] overflow-hidden bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15 cursor-crosshair select-none"
+      className="relative w-full py-12 sm:py-16 lg:py-20 overflow-hidden bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15 cursor-crosshair select-none"
     >
       <img
         src="/red-release/assets/aetheris/aetheris_command_sign_in_0.webp"
@@ -858,7 +826,7 @@ export const CommandSection: React.FC = () => {
       </div>
 
       {/* Left sign-in smoked-glass card */}
-      <div className="relative z-40 px-6 sm:px-14 lg:px-16 pt-10 sm:pt-14 max-w-xl cursor-default">
+      <div className="relative z-40 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center cursor-default"><div className="lg:col-span-5">
         <div className="flex items-center gap-3 mb-7 sm:mb-8">
           <AetherisMark className="w-7 h-5" />
           <span className="font-display font-bold text-lg tracking-[0.14em] text-[#f6efe4]">
@@ -887,7 +855,7 @@ export const CommandSection: React.FC = () => {
           Contact Aetheris for Command workspace scope.
         </p>
         </div>
-      </div>
+      </div><div className="lg:col-span-7"><CommandDemo compact /></div></div>
     </section>
   );
 };
@@ -967,7 +935,6 @@ const CHANNEL_VIDEOS: ChannelVideo[] = [
 export const WhySection: React.FC = () => {
   const hostRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLCanvasElement>(null);
-  const [paused, setPaused] = useState(false);
   const [activeVideo, setActiveVideo] = useState<ChannelVideo | null>(null);
   const micPx = useParallax(hostRef);
 
@@ -1001,166 +968,23 @@ export const WhySection: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [activeVideo]);
 
-  const marqueeItems = [...CHANNEL_VIDEOS, ...CHANNEL_VIDEOS];
-
   return (
-    <section
-      id="why"
-      className="w-full bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15"
-    >
-      {/* Top horizontal dissolve hero stage */}
-      <div
-        ref={hostRef}
-        className="relative w-full h-[540px] sm:h-[640px] lg:h-[720px] overflow-hidden bg-[#060606] cursor-crosshair select-none"
-      >
-        {/* Dramatic studio condenser microphone on right with 3D parallax */}
-        <div
-          className="pointer-events-none absolute inset-y-0 right-[-24%] sm:right-[-6%] w-[105%] sm:w-[75%] lg:w-[68%]"
-          style={{
-            transform: `translate3d(${micPx.mx * -20}px, ${micPx.scroll * -30 + micPx.my * -12}px, 0) scale(1.06)`,
-          }}
-        >
-          <img
-            src="/red-release/assets/aetheris/youtube_thumbnail_1.webp"
-            alt="High-contrast studio condenser microphone in monochrome lighting"
-            className="w-full h-full object-cover object-left"
-          />
-        </div>
-
-        {/* Horizontal crimson dissolve canvas */}
-        <canvas
-          ref={fieldRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10"
-          style={{ imageRendering: 'pixelated' }}
-        />
-
-        {/* Left copy replacing WHY? with The Extraordinary Podcast */}
-        <div className="relative z-30 h-full flex flex-col justify-between px-8 sm:px-14 lg:px-16 py-10 sm:py-12 max-w-2xl">
-          <div className="flex items-center gap-3">
-            <AetherisMark className="w-7 h-5" />
-            <span className="font-display font-bold text-lg tracking-[0.14em] text-[#f6efe4]">
-              AETHERIS
-            </span>
+    <section id="why" ref={hostRef} className="relative w-full overflow-hidden bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15 select-none">
+      <div className="pointer-events-none absolute inset-y-0 right-[-24%] sm:right-[-6%] w-[105%] sm:w-[75%] lg:w-[68%]" style={{transform:`translate3d(${micPx.mx*-18}px, ${micPx.scroll*-22+micPx.my*-10}px, 0) scale(1.06)`}}>
+        <img src="/red-release/assets/aetheris/youtube_thumbnail_1.webp" alt="Monochrome studio condenser microphone" className="w-full h-full object-cover object-left"/>
+      </div>
+      <canvas ref={fieldRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10" style={{imageRendering:'pixelated'}}/>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10" style={{background:'linear-gradient(90deg, rgba(6,6,6,.92) 0%, rgba(6,6,6,.68) 42%, rgba(6,6,6,.18) 78%, rgba(6,6,6,.45) 100%)'}}/>
+      <div className="relative z-20 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 pt-10 sm:pt-12 pb-6 sm:pb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-2xl"><div className="flex items-center gap-3 mb-4"><AetherisMark className="w-6 h-4"/><span className="font-tactical text-[11px] tracking-[0.2em] text-[#ff5b52] uppercase">The Extraordinary Podcast</span></div>
+            <h2 className="font-display font-bold leading-[1.03] text-[#f6efe4]" style={{fontSize:'clamp(2.2rem,4.6vw,4rem)'}}>Me. <span className="text-[#e81911]">Them.</span> Now.</h2>
+            <p className="text-sm sm:text-base mt-3 max-w-xl text-[#e8e0d4]">Interviews with unique CEOs, founders, and entrepreneurs who have a story to tell and go against traditional methods.</p>
           </div>
-
-          <div className="my-auto py-6">
-            <h2
-              className="font-display font-bold uppercase text-[#f6efe4] leading-[0.94] tracking-[-0.02em]"
-              style={{ fontSize: 'clamp(2.35rem, 5.2vw, 4.75rem)' }}
-            >
-              The
-              <br />
-              Extraordinary
-              <br />
-              Podcast
-            </h2>
-
-            <p className="mt-5 font-display font-semibold text-xl sm:text-2xl lg:text-3xl text-[#f6efe4]/95 tracking-[-0.01em]">
-              Me. Them. Now.
-            </p>
-
-            <p className="mt-4 pl-3.5 border-l-2 border-[#e81911] text-[14.5px] sm:text-base text-[#e8e0d4] leading-relaxed max-w-[460px]">
-              Interviews with unique CEOs, founders, and entrepreneurs who have a story to tell and go against traditional methods.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-6">
-            <span className="text-base sm:text-lg font-medium text-[#f6efe4]">
-              With Joseph Toney
-            </span>
-            <a
-              href={BUSINESS_INFO.youtube}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-[#f6efe4] border-b border-[#f6efe4]/70 pb-0.5 hover:border-white"
-            >
-              @BusinessForensicArchitect
-              <ArrowRightIcon className="w-3.5 h-2.5" />
-            </a>
-          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:pb-1"><span>With Joseph Toney</span><a href={BUSINESS_INFO.youtube} target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase underline">@BusinessForensicArchitect ↗</a><a href="/podcast" className="font-mono text-xs underline">Become a guest →</a></div>
         </div>
       </div>
-
-      {/* Scrolling videos strip from the real @BusinessForensicArchitect channel */}
-      <div className="w-full bg-[#090808] border-t border-[#f6efe4]/16 py-10 sm:py-12 overflow-hidden">
-        <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <span className="font-mono text-[11px] tracking-[0.2em] text-[#e81911] uppercase">
-              Latest from YouTube
-            </span>
-            <span className="text-sm text-[#cfc7ba]">
-              Click any video to watch directly from @BusinessForensicArchitect
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setPaused((v) => !v)}
-              className="px-3.5 py-1.5 border border-[#f6efe4]/28 hover:border-[#f6efe4] font-mono text-[11px] tracking-[0.12em] uppercase text-[#f6efe4] transition-colors whitespace-nowrap"
-            >
-              {paused ? 'Resume Reel' : 'Pause Reel'}
-            </button>
-            <a
-              href={BUSINESS_INFO.youtube}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#c8120d] hover:bg-[#e51911] font-mono text-[11px] tracking-[0.12em] uppercase text-white transition-colors whitespace-nowrap"
-            >
-              Open Channel
-              <ArrowRightIcon className="w-3.5 h-2.5" />
-            </a>
-          </div>
-        </div>
-
-        {/* Continuous horizontal marquee reel */}
-        <div className="relative w-full overflow-hidden">
-          <div className={`ae-marquee-track gap-5 px-5 ${paused ? 'is-paused' : ''}`}>
-            {marqueeItems.map((video, idx) => (
-              <button
-                key={`${video.id}-${idx}`}
-                type="button"
-                onClick={() => {
-                  setPaused(true);
-                  setActiveVideo(video);
-                }}
-                className="ae-glass-card group relative w-[270px] sm:w-[310px] shrink-0 text-left border border-[#f6efe4]/18 hover:border-[#e81911] transition-all duration-200 hover:-translate-y-1 overflow-hidden flex flex-col"
-              >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-black">
-                  <img
-                    src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
-                    alt={video.title}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="w-full h-full object-cover grayscale contrast-110 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-300"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 flex items-center justify-center"
-                  >
-                    <span className="w-11 h-11 flex items-center justify-center bg-[#c8120d]/92 group-hover:bg-[#e81911] border border-[#f6efe4]/40 transition-transform group-hover:scale-110">
-                      <svg viewBox="0 0 16 16" className="w-4 h-4 fill-white ml-0.5">
-                        <path d="M3 2.5L13.5 8L3 13.5V2.5Z" />
-                      </svg>
-                    </span>
-                  </span>
-                </div>
-                <div className="p-4 flex-1 flex flex-col justify-between gap-2">
-                  <p className="font-sans text-[13.5px] font-medium leading-snug text-[#f6efe4] line-clamp-2 group-hover:text-white">
-                    {video.title}
-                  </p>
-                  <span className="font-mono text-[10.5px] tracking-[0.12em] text-[#b5ada0] uppercase">
-                    @BusinessForensicArchitect
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
+      <ScannerCardStream videos={CHANNEL_VIDEOS} onSelectVideo={setActiveVideo} channelUrl={BUSINESS_INFO.youtube} externalPaused={!!activeVideo}/>
       {/* Inline YouTube Video Player Modal */}
       {activeVideo && (
         <div
@@ -1224,33 +1048,6 @@ export const WhySection: React.FC = () => {
 export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) => void }> = ({
   onOpenModal,
 }) => {
-  const moneyLeakStages = [
-    {
-      num: '01',
-      title: 'Found',
-      question: 'Are enough people finding the business?',
-      detail: 'Reviewing inquiry volume, search visibility, and competitive discovery gaps.',
-    },
-    {
-      num: '02',
-      title: 'Chosen',
-      question: 'Do the people who find you say yes?',
-      detail: 'Examining response times, quote follow-through, pricing exposure, and conversion.',
-    },
-    {
-      num: '03',
-      title: 'Delivered',
-      question: 'Can your team do the work without drowning?',
-      detail: 'Auditing capacity, dispatch handoffs, labor hours, unbilled work, and rework.',
-    },
-    {
-      num: '04',
-      title: 'Back',
-      question: 'Do past clients return, buy again, or refer others?',
-      detail: 'Measuring retention loops, repeat revenue, and neglected customer relationships.',
-    },
-  ];
-
   const offerings = [
     {
       name: 'AI Business Audit',
@@ -1394,47 +1191,7 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
           <a href="https://aetheriscommand.lovable.app/command" className="underline">Open Command →</a>
         </nav>
         {/* Connected Forensics Ecosystem Radar */}
-        <AetherisRadar onOpenModal={onOpenModal} />
-
-        {/* Business Forensics: Found / Chosen / Delivered / Back */}
-        <div id="reports">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <div className="font-mono text-[11px] tracking-[0.2em] text-[#e81911] uppercase mb-2">
-                Business Forensics
-              </div>
-              <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#f6efe4]">
-                Four checkpoints where profit escapes.
-              </h3>
-            </div>
-            <a href="/sample-audit"
-              className="self-start sm:self-auto inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-[#f6efe4] border-b border-[#e81911] pb-1 hover:text-[#ff5b52] transition-colors"
-            >
-              Read a sample audit
-              <ArrowRightIcon className="w-3.5 h-2.5" />
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-[#f6efe4]/20">
-            {moneyLeakStages.map((stage, i) => (
-              <div
-                key={stage.num}
-                className={`py-7 pr-6 ${
-                  i > 0 ? 'lg:pl-6 lg:border-l border-[#f6efe4]/14' : ''
-                } border-b border-[#f6efe4]/14`}
-              >
-                <div className="font-mono text-xs text-[#e81911] tabular-nums mb-2">
-                  {stage.num}
-                </div>
-                <div className="font-display text-xl font-bold text-[#f6efe4] mb-1.5">
-                  {stage.title}
-                </div>
-                <div className="text-sm font-medium text-[#e8e0d4] mb-2">{stage.question}</div>
-                <p className="text-sm text-[#a8a094] leading-relaxed">{stage.detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+        <CommandDemo />
 
         {/* Audits, Training & Pricing */}
         <div id="pricing">

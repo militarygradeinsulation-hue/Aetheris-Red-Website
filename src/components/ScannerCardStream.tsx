@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import heroRefineryImg from '../assets/images/hero_refinery_night_1798685141088.jpg';
 import sealImg from '../assets/images/aetheris_seal_crimson_1798686229374.jpg';
 
+export interface Episode { id: string; title: string; url: string; }
 interface DossierCard {
   code: string;
   title: string;
   image: string;
+  episode?: Episode;
 }
 
 const DOSSIER_CARDS: DossierCard[] = [
@@ -65,7 +67,8 @@ const generateAscii = (cols: number, rows: number): string => {
  * Crossing cards clip in real time to reveal scrambling ASCII telemetry on the scanned side,
  * accompanied by ambient drift particles and laser burst sparks. Pure Canvas2D (no WebGL overhead).
  */
-export const ScannerCardStream: React.FC = () => {
+export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:Episode)=>void; channelUrl?:string; externalPaused?:boolean}> = ({videos,onSelectVideo,channelUrl,externalPaused=false}) => {
+  const source = useMemo(() => videos?.map((episode,i) => ({code:"EP-"+String(i+1).padStart(2,"0"),title:episode.title,image:"https://i.ytimg.com/vi/"+episode.id+"/hqdefault.jpg",episode})) || DOSSIER_CARDS,[videos]);
   const containerRef = useRef<HTMLDivElement>(null);
   const cardLineRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -76,17 +79,17 @@ export const ScannerCardStream: React.FC = () => {
   const pausedRef = useRef(false);
 
   useEffect(() => {
-    pausedRef.current = isPaused;
-  }, [isPaused]);
+    pausedRef.current = isPaused || externalPaused;
+  }, [isPaused,externalPaused]);
 
   const cards = useMemo(() => {
-    const repeated = [...DOSSIER_CARDS, ...DOSSIER_CARDS, ...DOSSIER_CARDS];
+    const repeated = [...source, ...source, ...source];
     return repeated.map((item, id) => ({
       ...item,
       id,
       ascii: generateAscii(46, 17),
     }));
-  }, []);
+  }, [source]);
 
   const stateRef = useRef({
     pos: 0,
@@ -96,6 +99,7 @@ export const ScannerCardStream: React.FC = () => {
     dragging: false,
     lastX: 0,
     lastTime: 0,
+    dragDistance: 0,
     cardW: 320,
     gap: 36,
     scanning: false,
@@ -130,8 +134,8 @@ export const ScannerCardStream: React.FC = () => {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stateRef.current.cardW = isMobile() ? 248 : 320;
-      stateRef.current.gap = isMobile() ? 24 : 36;
+      stateRef.current.cardW = isMobile() ? (videos ? 256 : 248) : 320;
+      stateRef.current.gap = isMobile() ? (videos ? 22 : 24) : (videos ? 32 : 36);
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -194,6 +198,7 @@ export const ScannerCardStream: React.FC = () => {
 
     const onDown = (e: MouseEvent | TouchEvent) => {
       stateRef.current.dragging = true;
+      stateRef.current.dragDistance=0;
       stateRef.current.lastX = getClientX(e);
     };
     const onMove = (e: MouseEvent | TouchEvent) => {
@@ -202,6 +207,7 @@ export const ScannerCardStream: React.FC = () => {
       const dx = x - stateRef.current.lastX;
       stateRef.current.lastX = x;
       stateRef.current.pos += dx;
+      stateRef.current.dragDistance += Math.abs(dx);
       stateRef.current.velocity = Math.max(30, Math.min(260, Math.abs(dx) * 14));
       stateRef.current.direction = dx >= 0 ? 1 : -1;
     };
@@ -224,7 +230,7 @@ export const ScannerCardStream: React.FC = () => {
       stateRef.current.lastTime = now;
 
       const s = stateRef.current;
-      const singleSetWidth = DOSSIER_CARDS.length * (s.cardW + s.gap);
+      const singleSetWidth = source.length * (s.cardW + s.gap);
 
       if (!reduced && !pausedRef.current && !s.dragging) {
         if (s.velocity > s.baseVelocity) {
@@ -326,21 +332,21 @@ export const ScannerCardStream: React.FC = () => {
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onUp);
     };
-  }, [cards]);
+  }, [cards,source.length,videos]);
 
   return (
     <section
-      aria-label="Forensic dossier scanner stream"
-      className="relative w-full bg-[#060606] border-t border-[#f6efe4]/15 py-12 sm:py-16 overflow-hidden"
+      aria-label={videos ? "Forensic Episode Beam" : "Forensic dossier scanner stream"}
+      className={videos ? "relative z-20 w-full overflow-hidden pt-2 pb-8 sm:pb-10" : "relative w-full bg-[#060606] border-t border-[#f6efe4]/15 py-12 sm:py-16 overflow-hidden"}
     >
       {/* Top control bar */}
-      <div className="max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-16 mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="font-tactical text-[11px] tracking-[0.22em] text-[#e81911] uppercase mb-2">
-            Live Dossier Stream
+            {videos ? "Forensic Episode Beam" : "Live Dossier Stream"}
           </div>
           <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#f6efe4]">
-            Drag or watch files pass the forensic beam.
+            {videos ? "Drag to scrub or click any episode to watch" : "Drag or watch files pass the forensic beam."}
           </h3>
         </div>
         <div className="flex items-center gap-2.5">
@@ -358,13 +364,14 @@ export const ScannerCardStream: React.FC = () => {
           >
             Reverse
           </button>
+          {channelUrl&&<a href={channelUrl} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 bg-[#c8120d] text-white font-tactical text-xs uppercase">Open Channel ↗</a>}
         </div>
       </div>
 
       {/* Scanner viewport */}
       <div
         ref={containerRef}
-        className="relative w-full h-[210px] sm:h-[260px] flex items-center overflow-hidden bg-[#050505] select-none"
+        className={videos ? "relative w-full h-[232px] sm:h-[268px] flex items-center overflow-hidden bg-[#060606]/58 border-y border-[#f6efe4]/16 select-none" : "relative w-full h-[210px] sm:h-[260px] flex items-center overflow-hidden bg-[#050505] select-none"}
       >
         {/* Ambient + laser burst particle canvas */}
         <canvas
@@ -391,13 +398,11 @@ export const ScannerCardStream: React.FC = () => {
         {/* Horizontal draggable card stream */}
         <div
           ref={cardLineRef}
-          className="relative z-20 flex items-center gap-[24px] sm:gap-[36px] will-change-transform cursor-grab active:cursor-grabbing"
+          className={videos ? "relative z-20 flex items-center gap-[22px] sm:gap-[32px] will-change-transform cursor-grab active:cursor-grabbing" : "relative z-20 flex items-center gap-[24px] sm:gap-[36px] will-change-transform cursor-grab active:cursor-grabbing"}
         >
           {cards.map((card) => (
-            <div
-              key={card.id}
-              className="ae-scan-card relative w-[248px] sm:w-[320px] h-[160px] sm:h-[202px] shrink-0"
-            >
+            <button key={card.id} type="button" aria-label={card.title} onClick={()=>{if(card.episode && stateRef.current.dragDistance<=8)onSelectVideo?.(card.episode);}}
+              className={videos ? "ae-scan-card group relative w-[256px] sm:w-[320px] h-[206px] sm:h-[246px] shrink-0 text-left focus-visible:ring-2 focus-visible:ring-[#e81911]" : "ae-scan-card relative w-[248px] sm:w-[320px] h-[160px] sm:h-[202px] shrink-0"}>
               {/* Scanned side: scrambling crimson/cream ASCII code */}
               <div className="ae-scan-ascii absolute inset-0 overflow-hidden bg-[#0d0505] border border-[#e81911]/55 rounded-[4px] p-2.5">
                 <pre className="m-0 font-mono text-[9.5px] sm:text-[10.5px] leading-[12px] text-[#ff5b52]/85 whitespace-pre overflow-hidden select-none">
@@ -405,7 +410,7 @@ export const ScannerCardStream: React.FC = () => {
                 </pre>
                 <div className="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between font-tactical text-[9.5px] uppercase tracking-[0.14em] text-[#f6efe4] bg-[#060606]/85 px-2 py-1 border-t border-[#e81911]/60">
                   <span>{card.code}</span>
-                  <span className="text-[#ff5b52]">DECODED</span>
+                  <span className="text-[#ff5b52]">{videos ? "DECODED // WATCH" : "DECODED"}</span>
                 </div>
               </div>
 
@@ -414,10 +419,11 @@ export const ScannerCardStream: React.FC = () => {
                 <img
                   src={card.image}
                   alt={card.title}
-                  draggable={false}
+                  draggable={false} loading="lazy" referrerPolicy="no-referrer"
                   className="w-full h-full object-cover grayscale-[28%] contrast-110"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                {videos&&<span aria-hidden="true" className="absolute inset-0 flex items-center justify-center"><span className="bg-[#c8120d]/90 border border-white/40 px-3 py-2 text-white">▶</span></span>}
                 <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
                   <span className="font-brand text-xs sm:text-sm font-semibold uppercase tracking-[0.08em] text-[#f6efe4] truncate">
                     {card.title}
@@ -427,7 +433,7 @@ export const ScannerCardStream: React.FC = () => {
                   </span>
                 </div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </div>

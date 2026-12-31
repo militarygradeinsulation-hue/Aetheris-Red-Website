@@ -359,3 +359,7 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@keyframes ae-human-machine-depth {0%,100%{transform:scale(1.05) translateX(-1%)}50%{transform:scale(1.09) translateX(1%)}}
+.ae-human-machine{animation:ae-human-machine-depth 16s ease-in-out infinite;}
+@media(prefers-reduced-motion:reduce){.ae-human-machine{animation:none}}
