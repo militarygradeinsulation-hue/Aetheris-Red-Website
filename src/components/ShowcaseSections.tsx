@@ -730,7 +730,7 @@ export const CommandSection: React.FC<{onRequestAccess:()=>void}> = ({onRequestA
           Contact Aetheris for Command workspace scope.
         </p>
         </div>
-      </div><div className="lg:col-span-7"><CommandDemo compact onRequestAccess={onRequestAccess} /></div></div>
+      </div><div className="lg:col-span-7"><CommandDemo /></div></div>
     </section>
   );
 };
@@ -1065,8 +1065,6 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
           <a href="https://forensicai.technology" className="underline">Open Mindprint →</a>
           <button type="button" className="underline" onClick={()=>onOpenModal({kind:"review",focus:"Aetheris Command"})}>Request Command Access →</button>
         </nav>
-        {/* Connected Forensics Ecosystem Radar */}
-        <CommandDemo onRequestAccess={()=>onOpenModal({kind:"review",focus:"Aetheris Command"})} />
 
         {/* Audits, Training & Pricing */}
         <div id="pricing">
