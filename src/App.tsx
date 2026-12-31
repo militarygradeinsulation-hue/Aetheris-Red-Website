@@ -696,8 +696,6 @@ export default function App() {
           </div>
         </section>
 
-        <CredentialMarquee />
-
         {/* ================= SCREEN 2: MINDPRINT ================= */}
         <MindPrintSection onOpenModal={setModal} />
 
@@ -718,7 +716,8 @@ export default function App() {
       </main>
 
       {/* ================= BOTTOM FOOTER BAR ================= */}
-      <footer className="bg-[#060606] border-t border-[#f6efe4]/14 px-5 sm:px-8 lg:px-10 py-3 flex flex-col md:flex-row items-center justify-between gap-3 text-[12px]">
+      <footer className="bg-[#060606] border-t border-[#f6efe4]/14 text-[12px]">
+        <div className="px-5 sm:px-8 lg:px-10 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-[#cfc7ba]">
           <span className="whitespace-nowrap">
             © 2027 Aetheris Technology. All Rights Reserved.
@@ -749,6 +748,8 @@ export default function App() {
             ['Enterprise training','/enterprise-training'], ['Traditional view','/?design=classic'],
           ].map(([label,href]) => <a key={href} href={href} className="hover:text-[#ff5b52] underline-offset-4 hover:underline">{label}</a>)}
         </nav>
+        </div>
+        <CredentialMarquee />
       </footer>
 
       <WelcomeCtaModal open={welcomeOpen} onClose={closeWelcome} onClaim={()=>{closeWelcome();setModal({kind:'review',focus:'General Forensic Review'});}} />
