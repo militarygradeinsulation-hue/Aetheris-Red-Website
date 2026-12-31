@@ -70,6 +70,15 @@ const generateAscii = (cols: number, rows: number): string => {
  */
 export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:Episode)=>void; channelUrl?:string; externalPaused?:boolean}> = ({videos,onSelectVideo,channelUrl,externalPaused=false}) => {
   const quality=useQuality();
+  // The video-to-code beam is a signature interaction, not optional decoration.
+  // Keep it on every performance tier; only the user's motion preference disables it.
+  const [reducedMotion,setReducedMotion]=useState(()=>typeof window!=='undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(()=>{
+    const mq=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update=()=>setReducedMotion(mq.matches);
+    mq.addEventListener('change',update);
+    return()=>mq.removeEventListener('change',update);
+  },[]);
   const source = useMemo(() => videos?.map((episode,i) => ({code:"EP-"+String(i+1).padStart(2,"0"),title:episode.title,image:"https://i.ytimg.com/vi/"+episode.id+"/hqdefault.jpg",episode})) || DOSSIER_CARDS,[videos]);
   const containerRef = useRef<HTMLDivElement>(null);
   const cardLineRef = useRef<HTMLDivElement>(null);
@@ -85,13 +94,13 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
   }, [isPaused,externalPaused]);
 
   const cards = useMemo(() => {
-    const repeated = quality==='lite'?source:[...source,...source,...source];
+    const repeated = reducedMotion?source:[...source,...source,...source];
     return repeated.map((item, id) => ({
       ...item,
       id,
       ascii: generateAscii(46, 17),
     }));
-  }, [source,quality]);
+  }, [source,reducedMotion]);
 
   const stateRef = useRef({
     pos: 0,
@@ -115,30 +124,36 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
     const container = containerRef.current;
     const cardLine = cardLineRef.current;
     const canvas = canvasRef.current;
-    if (!container || !cardLine || !canvas || quality==='lite') {if(cardLine)cardLine.style.transform='none';return;}
+    if (!container || !cardLine || !canvas || reducedMotion) {if(cardLine)cardLine.style.transform='none';return;}
 
-    const reduced = quality!=='full' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const decorative=quality==='full' && !reduced;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const decorative=quality==='full';
+    const ctx = decorative ? canvas.getContext('2d') : null;
 
     cards.forEach((c) => originalAscii.current.set(c.id, c.ascii));
 
     let width = container.offsetWidth;
     let height = container.offsetHeight;
-    const isMobile = () => width < 640;
+    // Cache element refs and geometry; avoid measuring every card on every frame.
+    const views=Array.from(cardLine.querySelectorAll<HTMLElement>('.ae-scan-card')).map(wrapper=>({
+      wrapper,normal:wrapper.querySelector<HTMLElement>('.ae-scan-normal'),
+      ascii:wrapper.querySelector<HTMLElement>('.ae-scan-ascii'),
+      pre:wrapper.querySelector<HTMLElement>('.ae-scan-ascii pre'),clip:-1,
+    }));
+    let gap=0,cardWidth=0;
 
     const resize = () => {
       width = container.offsetWidth;
       height = container.offsetHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, decorative?1.5:1);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stateRef.current.cardW = isMobile() ? (videos ? 256 : 248) : 320;
-      stateRef.current.gap = isMobile() ? (videos ? 22 : 24) : (videos ? 32 : 36);
+      const dpr=Math.min(window.devicePixelRatio||1,1.5);
+      canvas.width=ctx?Math.floor(width*dpr):1;
+      canvas.height=ctx?Math.floor(height*dpr):1;
+      canvas.style.width=ctx?`${width}px`:'1px';
+      canvas.style.height=ctx?`${height}px`:'1px';
+      ctx?.setTransform(dpr,0,0,dpr,0,0);
+      cardWidth=views[0]?.wrapper.offsetWidth || (window.innerWidth<640?(videos?256:248):320);
+      gap=parseFloat(getComputedStyle(cardLine).columnGap)||(window.innerWidth<640?(videos?22:24):(videos?32:36));
+      stateRef.current.cardW=cardWidth;
+      stateRef.current.gap=gap;
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -175,7 +190,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
       crimson: Math.random() > 0.32,
     });
 
-    for (let i = 0; i < 120; i++) sparks.push(spawnSpark());
+    if(decorative) for (let i = 0; i < 120; i++) sparks.push(spawnSpark());
 
     const scrambleTimers = new Set<number>();
     const triggerScramble = (pre: HTMLElement, id: number) => {
@@ -186,13 +201,13 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
       const t = window.setInterval(() => {
         pre.textContent = generateAscii(46, 17);
         count++;
-        if (count >= 7) {
+        if (count >= (decorative?7:3)) {
           window.clearInterval(t);
           scrambleTimers.delete(t);
           pre.textContent = orig;
           delete pre.dataset.scrambling;
         }
-      }, 42);
+      }, decorative?42:105);
       scrambleTimers.add(t);
     };
 
@@ -235,7 +250,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
       if(!visible)return;
       if(lastRender && now-lastRender<(decorative?14:30)){raf=requestAnimationFrame(loop);return;}
       lastRender=now;
-      const dt = Math.min(0.05, (now - stateRef.current.lastTime) / 1000);
+      const dt = Math.min(0.1, (now - stateRef.current.lastTime) / 1000);
       stateRef.current.lastTime = now;
 
       const s = stateRef.current;
@@ -248,54 +263,45 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
         s.pos += s.velocity * s.direction * dt;
       }
 
-      if (s.pos <= -singleSetWidth) s.pos += singleSetWidth;
-      if (s.pos > 0) s.pos -= singleSetWidth;
+      if(singleSetWidth>0) s.pos=-(((-s.pos%singleSetWidth)+singleSetWidth)%singleSetWidth);
 
       cardLine.style.transform = `translate3d(${s.pos}px, 0, 0)`;
 
-      // Clip & ASCII reveal at container center beam
-      const containerRect = container.getBoundingClientRect();
-      const beamX = containerRect.left + width / 2;
-      const beamHalf = 6;
-      let hit = false;
-
-      if(decorative) cardLine.querySelectorAll<HTMLElement>('.ae-scan-card').forEach((wrapper, idx) => {
-        const rect = wrapper.getBoundingClientRect();
-        const normal = wrapper.querySelector<HTMLElement>('.ae-scan-normal');
-        const ascii = wrapper.querySelector<HTMLElement>('.ae-scan-ascii');
-        const pre = ascii?.querySelector<HTMLElement>('pre');
-        if (!normal || !ascii) return;
-
-        if (rect.left < beamX + beamHalf && rect.right > beamX - beamHalf) {
-          hit = true;
-          if (!reduced && pre && wrapper.dataset.scanned !== '1') {
-            triggerScramble(pre, idx);
-          }
-          wrapper.dataset.scanned = '1';
-          const clipL = Math.max(0, Math.min(100, ((beamX - rect.left) / rect.width) * 100));
-          normal.style.clipPath = `inset(0 0 0 ${clipL}%)`;
-          ascii.style.clipPath = `inset(0 ${100 - clipL}% 0 0)`;
-        } else {
-          delete wrapper.dataset.scanned;
-          if (rect.right < beamX - beamHalf) {
-            normal.style.clipPath = 'inset(0 0 0 100%)';
-            ascii.style.clipPath = 'inset(0 0 0 0)';
-          } else {
-            normal.style.clipPath = 'inset(0 0 0 0)';
-            ascii.style.clipPath = 'inset(0 100% 0 0)';
-          }
+      // Beam clipping uses cached card width/gap and translated position.
+      // Only touch cards visible on screen. Clip values are quantized by pixels,
+      // so the fully decoded/unscanned cards do not receive redundant writes.
+      const beamX=width/2;
+      const stride=cardWidth+gap;
+      const first=Math.max(0,Math.floor(-s.pos/stride));
+      const last=Math.min(views.length-1,Math.ceil((width-s.pos)/stride));
+      let hit=false;
+      for(let idx=first;idx<=last;idx++){
+        const v=views[idx];
+        if(!v?.normal||!v.ascii)continue;
+        const left=s.pos+idx*stride;
+        const right=left+cardWidth;
+        const crossing=left<beamX+6&&right>beamX-6;
+        if(crossing){
+          hit=true;
+          if(v.pre && v.wrapper.dataset.scanned!=='1' && quality!=='lite')triggerScramble(v.pre,idx);
+          v.wrapper.dataset.scanned='1';
+        }else delete v.wrapper.dataset.scanned;
+        const clip=Math.round(Math.max(0,Math.min(100,(beamX-left)/cardWidth*100))*10)/10;
+        if(v.clip!==clip){
+          v.clip=clip;
+          v.normal.style.clipPath=`inset(0 0 0 ${clip}%)`;
+          v.ascii.style.clipPath=`inset(0 ${100-clip}% 0 0)`;
         }
-      });
+      }
 
       if (hit !== s.scanning) {
         s.scanning = hit;
         setIsScanning(hit);
       }
 
-      // Render ambient particles & center scanner burst sparks
-      ctx.clearRect(0, 0, width, height);
-
-      if (!reduced) {
+      // Particles are optional; the card-to-code reveal is not.
+      if (ctx) {
+        ctx.clearRect(0, 0, width, height);
         for (const p of ambient) {
           p.x += p.vx;
           if (p.x > width + 8) p.x = -8;
@@ -328,14 +334,19 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
 
       raf = requestAnimationFrame(loop);
     };
-    const unwatch=watchVisibility(container,v=>{visible=v;cancelAnimationFrame(raf);raf=0;if(v){lastRender=0;stateRef.current.lastTime=performance.now();raf=requestAnimationFrame(loop);}});
+    const clearScrambles=()=>{
+      scrambleTimers.forEach(id=>window.clearInterval(id));
+      scrambleTimers.clear();
+      views.forEach((v,idx)=>{if(v.pre){v.pre.textContent=originalAscii.current.get(idx)||'';delete v.pre.dataset.scrambling;}delete v.wrapper.dataset.scanned;});
+    };
+    const unwatch=watchVisibility(container,v=>{visible=v;cancelAnimationFrame(raf);raf=0;if(v){lastRender=0;stateRef.current.lastTime=performance.now();raf=requestAnimationFrame(loop);}else clearScrambles();});
 
     return () => {
       unwatch();
       cancelAnimationFrame(raf);
-      scrambleTimers.forEach((id) => window.clearInterval(id));
+      clearScrambles();
       cardLine.querySelectorAll<HTMLElement>('.ae-scan-normal,.ae-scan-ascii').forEach(el=>{el.style.clipPath='';});
-      ctx.clearRect(0,0,width,height);
+      ctx?.clearRect(0,0,width,height);
       ro.disconnect();
       cardLine.removeEventListener('mousedown', onDown);
       window.removeEventListener('mousemove', onMove);
@@ -344,7 +355,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onUp);
     };
-  }, [cards,source.length,videos,quality]);
+  }, [cards,source.length,videos,quality,reducedMotion]);
 
   return (
     <section
@@ -358,11 +369,11 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
             {videos ? "Forensic Episode Beam" : "Live Dossier Stream"}
           </div>
           <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#f6efe4]">
-            {videos ? quality==='lite'?"Scroll or select an episode to watch":"Drag to scrub or click any episode to watch" : "Drag or watch files pass the forensic beam."}
+            {videos ? reducedMotion?"Scroll or select an episode to watch":"Drag to scrub or click any episode to watch" : "Drag or watch files pass the forensic beam."}
           </h3>
         </div>
         <div className="flex items-center gap-2.5">
-          {quality!=='lite'&&<>
+          {!reducedMotion&&<>
           <button
             type="button"
             onClick={() => setIsPaused((p) => !p)}
@@ -385,16 +396,16 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
       {/* Scanner viewport */}
       <div
         ref={containerRef}
-        data-episode-quality={quality}
-        tabIndex={quality==='lite'?0:undefined}
-        aria-label={quality==='lite'?'Scrollable episodes':undefined}
+        data-episode-quality={reducedMotion?"reduced":quality}
+        tabIndex={reducedMotion?0:undefined}
+        aria-label={reducedMotion?'Scrollable episodes':undefined}
         className={videos ? "relative w-full h-[232px] sm:h-[268px] flex items-center overflow-hidden bg-[#060606]/58 border-y border-[#f6efe4]/16 select-none" : "relative w-full h-[210px] sm:h-[260px] flex items-center overflow-hidden bg-[#050505] select-none"}
       >
         {/* Ambient + laser burst particle canvas */}
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10"
+          className={quality==='full'?'pointer-events-none absolute inset-0 z-10':'hidden'}
         />
 
         {/* Central crimson forensic scanner beam */}
@@ -418,7 +429,7 @@ export const ScannerCardStream: React.FC<{videos?:Episode[]; onSelectVideo?:(v:E
           className={videos ? "relative z-20 flex items-center gap-[22px] sm:gap-[32px] will-change-transform cursor-grab active:cursor-grabbing" : "relative z-20 flex items-center gap-[24px] sm:gap-[36px] will-change-transform cursor-grab active:cursor-grabbing"}
         >
           {cards.map((card) => (
-            <button key={card.id} type="button" aria-label={card.title} onClick={()=>{if(card.episode && (quality==='lite'||stateRef.current.dragDistance<=8))onSelectVideo?.(card.episode);}}
+            <button key={card.id} type="button" aria-label={card.title} onClick={()=>{if(card.episode && (reducedMotion||stateRef.current.dragDistance<=8))onSelectVideo?.(card.episode);}}
               className={videos ? "ae-scan-card group relative w-[256px] sm:w-[320px] h-[206px] sm:h-[246px] shrink-0 text-left focus-visible:ring-2 focus-visible:ring-[#e81911]" : "ae-scan-card relative w-[248px] sm:w-[320px] h-[160px] sm:h-[202px] shrink-0"}>
               {/* Scanned side: scrambling crimson/cream ASCII code */}
               <div className="ae-scan-ascii absolute inset-0 overflow-hidden bg-[#0d0505] border border-[#e81911]/55 rounded-[4px] p-2.5">
