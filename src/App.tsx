@@ -13,6 +13,7 @@ import {
   WatchIcon,
 } from './components/Icons';
 import { ModalHost, WelcomeCtaModal, type ModalType } from './components/InteractiveModals';
+import { CaseFileFolder } from './components/CaseFileFolder';
 import { CredentialMarquee } from './components/CredentialMarquee';
 import { CrosshairScopeCursor } from './components/CrosshairScopeCursor';
 import { RobotHumanSection } from './components/RobotHumanAscii';
@@ -702,6 +703,8 @@ export default function App() {
         {/* ================= SCREEN 3: TWO-MINUTE LEAK SCAN ================= */}
         <LeakScanSection onRequestScan={()=>setModal({kind:"review",focus:"Leak Scan"})} />
 
+        <CaseFileFolder />
+
         {/* ================= SCREEN 4: AETHERIS COMMAND ================= */}
         <CommandSection onRequestAccess={() => setModal({ kind: 'review', focus: 'Aetheris Command' })} />
 
@@ -717,8 +720,19 @@ export default function App() {
 
       {/* ================= BOTTOM FOOTER BAR ================= */}
       <footer className="bg-[#060606] border-t border-[#f6efe4]/14 text-[12px]">
-        <div className="px-5 sm:px-8 lg:px-10 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-1 text-[#cfc7ba]">
+        <nav aria-label="Resources" className="px-5 sm:px-8 lg:px-10 py-3 flex flex-wrap items-center justify-center gap-4 font-mono text-xs">
+          {[
+            ['Client portal','/portal'],
+            ['Audit & pricing','/margin-leak-audit'], ['Sample audit','/sample-audit'],
+            ['Calculator','/calculator'], ['Owner Score','/owner-score'],
+            ['Leak Ledger','/leak-ledger'], ['Data security','/security'], ['Our work','/work'],
+            ['Learn','/learn'], ['Industries','/industries'], ['Podcast guest','/podcast'],
+            ['AI Setup Audit','/ai-setup-audit'], ['Combined AI Audit','/combined-ai-audit'],
+            ['Enterprise training','/enterprise-training'], ['Traditional view','/?design=classic'],
+          ].map(([label,href]) => <a key={href} href={href} className="hover:text-[#ff5b52] underline-offset-4 hover:underline">{label}</a>)}
+        </nav>
+        <CredentialMarquee />
+        <div className="px-5 sm:px-8 lg:px-10 py-3 border-t border-[#f6efe4]/12 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[#cfc7ba]">
           <span className="whitespace-nowrap">
             © 2027 Aetheris Technology. All Rights Reserved.
           </span>
@@ -736,20 +750,6 @@ export default function App() {
             </React.Fragment>
           ))}
         </div>
-
-        <nav aria-label="Resources" className="flex flex-wrap items-center justify-center gap-4 font-mono text-xs">
-          {[
-            ['Client portal','/portal'],
-            ['Audit & pricing','/margin-leak-audit'], ['Sample audit','/sample-audit'],
-            ['Calculator','/calculator'], ['Owner Score','/owner-score'],
-            ['Leak Ledger','/leak-ledger'], ['Data security','/security'], ['Our work','/work'],
-            ['Learn','/learn'], ['Industries','/industries'], ['Podcast guest','/podcast'],
-            ['AI Setup Audit','/ai-setup-audit'], ['Combined AI Audit','/combined-ai-audit'],
-            ['Enterprise training','/enterprise-training'], ['Traditional view','/?design=classic'],
-          ].map(([label,href]) => <a key={href} href={href} className="hover:text-[#ff5b52] underline-offset-4 hover:underline">{label}</a>)}
-        </nav>
-        </div>
-        <CredentialMarquee />
       </footer>
 
       <WelcomeCtaModal open={welcomeOpen} onClose={closeWelcome} onClaim={()=>{closeWelcome();setModal({kind:'review',focus:'General Forensic Review'});}} />
