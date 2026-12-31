@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { initialQuality, nextQuality } from '../src/lib/performance.ts';
+const frames=(ms:number,count=50)=>Array(count).fill(ms);
+assert.equal(initialQuality(8,8), 'full');
+assert.equal(initialQuality(4,8), 'balanced');
+assert.equal(initialQuality(undefined,4), 'balanced');
+assert.equal(initialQuality(2,8), 'lite');
+assert.equal(initialQuality(undefined,undefined,true), 'lite');
+assert.deepEqual(nextQuality('full',frames(16.67),0), {quality:'full',slowWindows:0});
+assert.deepEqual(nextQuality('full',frames(33),0), {quality:'full',slowWindows:1});
+assert.deepEqual(nextQuality('full',frames(33),1), {quality:'balanced',slowWindows:0});
+assert.deepEqual(nextQuality('balanced',frames(45),1), {quality:'lite',slowWindows:0});
+assert.deepEqual(nextQuality('balanced',frames(16),1), {quality:'balanced',slowWindows:0});
+assert.deepEqual(nextQuality('full',frames(150,6),1), {quality:'balanced',slowWindows:0});
+assert.equal(nextQuality('lite',frames(16),0).quality,'lite');
+console.log('PASS: 12 deterministic quality decisions including low-end, smooth, transient slow, sustained slow, severe lag and reduced quality stability');

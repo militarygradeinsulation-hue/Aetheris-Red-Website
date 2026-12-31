@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+import { useQuality } from '../lib/performance';
+
 interface CrosshairConfig {
   color?: string;
   lockedColor?: string;
@@ -29,6 +31,7 @@ const isInteractiveAt = (cx: number, cy: number): boolean => {
  * Automatically disables itself on touch/coarse-pointer devices and under reduced motion.
  */
 export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ config }) => {
+  const quality=useQuality();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const configRef = useRef<CrosshairConfig | undefined>(config);
   const [enabled, setEnabled] = useState(false);
@@ -41,7 +44,7 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
     if (typeof window === 'undefined') return;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setEnabled(finePointer.matches && !reduced.matches);
+    const sync = () => setEnabled(quality==='full' && finePointer.matches && !reduced.matches);
     sync();
     finePointer.addEventListener('change', sync);
     reduced.addEventListener('change', sync);
@@ -49,7 +52,7 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
       finePointer.removeEventListener('change', sync);
       reduced.removeEventListener('change', sync);
     };
-  }, []);
+  }, [quality]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -57,6 +60,7 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    document.documentElement.classList.add('ae-custom-cursor');
 
     let mx = window.innerWidth / 2;
     let my = window.innerHeight / 2;
@@ -67,12 +71,13 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
     let raf = 0;
     let squeezeTimer: number | undefined;
 
+    const size=128;
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+      canvas.width = Math.floor(size * dpr);
+      canvas.height = Math.floor(size * dpr);
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
@@ -81,6 +86,7 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
       mx = e.clientX;
       my = e.clientY;
       visible = true;
+      if(!raf && !document.hidden)raf=requestAnimationFrame(draw);
     };
     const onLeave = () => {
       visible = false;
@@ -102,6 +108,8 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
     window.addEventListener('mousedown', onDown);
 
     const draw = () => {
+      raf=0;
+      if(document.hidden)return;
       const {
         color = '#f6efe4',
         lockedColor = '#e81911',
@@ -111,7 +119,7 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
         pointerSpeedMult = 2.2,
       } = configRef.current || {};
 
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.clearRect(0, 0, size, size);
 
       if (visible) {
         const isPointer = pointerAnim && isInteractiveAt(mx, my);
@@ -124,7 +132,8 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
         const col = isPointer ? lockedColor : color;
 
         ctx.save();
-        ctx.translate(mx, my);
+        canvas.style.transform=`translate3d(${mx-size/2}px,${my-size/2}px,0)`;
+        ctx.translate(size/2,size/2);
         ctx.strokeStyle = col;
         ctx.shadowColor = col;
         ctx.shadowBlur = isPointer ? 14 : 8;
@@ -186,11 +195,14 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
         ctx.restore();
       }
 
-      raf = requestAnimationFrame(draw);
+      if(visible)raf=requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(draw);
+    const pause=()=>{cancelAnimationFrame(raf);raf=0;visible=false;ctx.clearRect(0,0,size,size);};
+    document.addEventListener('visibilitychange',pause);
 
     return () => {
+      document.documentElement.classList.remove('ae-custom-cursor');
+      document.removeEventListener('visibilitychange',pause);
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseleave', onLeave);
@@ -206,7 +218,7 @@ export const CrosshairScopeCursor: React.FC<{ config?: CrosshairConfig }> = ({ c
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[70]"
+      className="pointer-events-none fixed top-0 left-0 z-[70]"
     />
   );
 };

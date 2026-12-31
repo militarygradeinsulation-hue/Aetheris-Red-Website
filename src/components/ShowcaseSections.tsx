@@ -5,7 +5,9 @@ import { createDissolveEngine } from '../lib/aeDissolve';
 import { useParallax } from '../lib/useParallax';
 import { AetherisMark, AetherisSeal, ArrowRightIcon } from './Icons';
 import type { ModalType } from './InteractiveModals';
-import { MindPrintBrain3D, type ProjectedBrainNode } from './MindPrintBrain3D';
+import type { ProjectedBrainNode } from './MindPrintBrain3D';
+import { useQuality, useNearViewport } from '../lib/performance';
+import type { MindPrintBrain3DProps } from './MindPrintBrain3D';
 
 export const BUSINESS_INFO = {
   domain: 'https://businessforensics.tech',
@@ -31,6 +33,20 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
   const wordRef = useRef<HTMLCanvasElement>(null);
   const marksRef = useRef<HTMLCanvasElement>(null);
 
+  const quality=useQuality();
+  const inView=useNearViewport(hostRef,'0px');
+  const near=useNearViewport(hostRef,'240px');
+  const [Brain,setBrain]=useState<React.ComponentType<MindPrintBrain3DProps>|null>(null);
+  const [brainReady,setBrainReady]=useState(false);
+  const [brainUnavailable,setBrainUnavailable]=useState(false);
+  useEffect(()=>{
+    if(!near||quality==='lite'||Brain||brainUnavailable)return;
+    let active=true;
+    import('./MindPrintBrain3D').then(m=>{if(active)setBrain(()=>m.MindPrintBrain3D);}).catch(()=>{if(active)setBrainUnavailable(true);});
+    return()=>{active=false;};
+  },[near,quality,Brain,brainUnavailable]);
+  const use3D=quality!=='lite' && !!Brain && !brainUnavailable;
+  useEffect(()=>{setBrainReady(false);},[quality,use3D]);
   const scrollProgressRef = useRef(0.34);
   const scanIndexRef = useRef(0);
   const lineRefs = useRef<Array<SVGPathElement | null>>([]);
@@ -121,10 +137,10 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
     };
     if(brainMode!=='auto'){apply(brainMode);return;}
     let angle:0|1|2=0;apply(angle);
-    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    const id=window.setInterval(()=>{angle=((angle+1)%3) as 0|1|2;apply(angle);},4200);
+    if(quality==='lite'||!inView||document.hidden)return;
+    const id=window.setInterval(()=>{if(!document.hidden){angle=((angle+1)%3) as 0|1|2;apply(angle);}},4200);
     return()=>window.clearInterval(id);
-  },[brainMode]);
+  },[brainMode,quality,inView]);
 
   // Dissolve crimson 8-bit flame field
   useEffect(() => {
@@ -153,14 +169,14 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
 
   // Sequential live reading node sweep
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (quality==='lite'||!inView) {
       return;
     }
     const id = window.setInterval(() => {
-      setScanIndex((prev) => (prev + 1) % 6);
+      if(!document.hidden)setScanIndex((prev) => (prev + 1) % 6);
     }, 1600);
     return () => window.clearInterval(id);
-  }, []);
+  }, [quality,inView]);
 
   // Direct DOM projection updater (60fps, zero React re-renders!)
   const handleProject = (projected: ProjectedBrainNode[], xray: number) => {
@@ -262,11 +278,11 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
 
         {/* GENUINE 3D THREE.JS WEBGL BRAIN (isolated mount container, unobstructed center) */}
         <div className="absolute inset-0 md:left-[18%] lg:left-[22%] z-20 pointer-events-none">
-          <MindPrintBrain3D
-            scrollProgressRef={scrollProgressRef}
-            scanIndexRef={scanIndexRef}
-            onProject={handleProject}
-          />
+          {(!use3D||!brainReady)&&<img className="ae-lite-brain" src="/red-release/assets/aetheris/mindprint_opening_screen_0.webp" alt="Mindprint brain illustration (lightweight preview)" loading="lazy" decoding="async"
+            style={{filter:phase===2?'sepia(.35) hue-rotate(150deg) saturate(1.5)':'none',transform:phase===1?'scaleX(-1)':'none'}} />}
+          {use3D && Brain && <Brain scrollProgressRef={scrollProgressRef} scanIndexRef={scanIndexRef} onProject={handleProject}
+            quality={quality} onReady={()=>setBrainReady(true)} onUnavailable={()=>setBrainUnavailable(true)} />}
+          {(!use3D||!brainReady)&&<span className="absolute right-4 top-4 text-[10px] text-[#cfc7ba] font-tactical uppercase">Illustrative preview</span>}
         </div>
 
         {/* Pixel MINDPRINT wordmark */}
@@ -288,6 +304,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
           viewBox="0 0 100 100"
           className="pointer-events-none absolute inset-0 md:left-[18%] lg:left-[22%] w-full md:w-[82%] lg:w-[78%] h-full z-30 hidden md:block"
           preserveAspectRatio="none"
+          style={{visibility:use3D&&brainReady?'visible':'hidden'}}
           aria-hidden="true"
         >
           {scanNodes.map((n, idx) => (
@@ -316,7 +333,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
                     dotRefs.current[idx] = el;
                   }}
                   className="absolute w-4 h-4 rounded-full border pointer-events-none"
-                  style={{ transform: 'translate(-50%, -50%)' }}
+                  style={{ transform: 'translate(-50%, -50%)', visibility:use3D&&brainReady?'visible':'hidden' }}
                 />
 
                 <button
@@ -435,7 +452,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
           <div className="bg-[#120707]/92 border border-[#f6efe4]/26 px-4 py-2.5 sm:px-5 sm:py-3 flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
-                <button type="button" onClick={()=>setBrainMode('auto')} aria-pressed={brainMode==='auto'} className="px-2.5 py-1 font-tactical text-[10px] uppercase border border-[#f6efe4]/30 text-white">Auto Cycle</button>
+                <button type="button" onClick={()=>setBrainMode('auto')} aria-pressed={brainMode==='auto'} disabled={quality==='lite'} className="px-2.5 py-1 font-tactical text-[10px] uppercase border border-[#f6efe4]/30 text-white">Auto Cycle</button>
                 {(['Forward', 'Left', 'X-Ray'] as const).map((label, idx) => (
                   <button
                     key={label}
@@ -454,7 +471,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
                 ))}
               </div>
               <div className="flex items-center gap-2 font-tactical text-[10px] tracking-[0.12em] text-[#cfc7ba] uppercase">
-                <span>{brainMode==='auto'?'Autonomous 3D Scan':'Locked Angle'}</span>
+                <span>{quality==='lite'?'Lightweight preview':brainMode==='auto'?'Autonomous 3D Scan':'Locked Angle'}</span>
                 <div className="w-20 sm:w-28 h-[3px] bg-[#f6efe4]/18 overflow-hidden">
                   <div
                     className="h-full transition-all duration-100"

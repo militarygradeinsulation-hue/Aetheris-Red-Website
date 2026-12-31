@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuality, useNearViewport } from '../lib/performance';
 import { ExternalLink, Maximize2, X } from 'lucide-react';
 
 const DEMO = 'https://aetheriscommand.lovable.app/demo';
@@ -7,6 +8,11 @@ const control = 'inline-flex items-center gap-1.5 px-3 py-2 font-tactical text-[
 
 export function CommandDemo() {
   const [expanded, setExpanded] = useState(false);
+  const [requested,setRequested]=useState(false);
+  const quality=useQuality();
+  const hostRef=useRef<HTMLDivElement>(null);
+  const near=useNearViewport(hostRef,'300px');
+  const showFrame=expanded || (near && (requested||quality==='full'));
   const expandRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const close = () => {setExpanded(false); requestAnimationFrame(() => expandRef.current?.focus());};
@@ -24,11 +30,16 @@ export function CommandDemo() {
           <span className="font-mono text-[10px] text-[#ff5b52]">● <span className="text-[#cfc7ba]">● ●</span> COMMAND / DEMO</span>
           {expanded?<button type="button" ref={closeRef} onClick={close} className={control} aria-label="Close expanded demo"><X className="w-3.5 h-3.5"/>Close</button>:<span className="font-tactical text-[10px] tracking-[0.1em] text-[#cfc7ba] uppercase">Interactive preview</span>}
         </div>
-        <iframe src={DEMO} title="Aetheris Command interactive demo" loading="lazy" allow="fullscreen" referrerPolicy="no-referrer" className="w-full flex-1 min-h-0 border-0 bg-[#060606]" />
+        {showFrame ? <iframe src={DEMO} title="Aetheris Command interactive demo" loading="lazy" allow="fullscreen" referrerPolicy="no-referrer" className="w-full flex-1 min-h-0 border-0 bg-[#060606]" /> :
+          <div className="flex-1 grid place-content-center text-center px-5 bg-[#100707]">
+            <p className="font-display text-xl text-[#f6efe4]">Explore Aetheris Command</p>
+            <p className="text-xs text-[#cfc7ba] mt-2">Load the original interactive preview when you are ready.</p>
+            <button type="button" onClick={()=>setRequested(true)} className="mt-5 mx-auto bg-[#c8120d] px-4 py-2 text-sm font-semibold">Load interactive demo</button>
+          </div>}
       </div>
     </div>;
 
-  return <div className="relative w-full ae-glass p-4 sm:p-6 border border-[#f6efe4]/22">
+  return <div ref={hostRef} className="relative w-full ae-glass p-4 sm:p-6 border border-[#f6efe4]/22">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
       <div>
         <p className="font-tactical text-[10.5px] tracking-[0.22em] text-[#ff5b52] uppercase">Connected Forensics Ecosystem</p>

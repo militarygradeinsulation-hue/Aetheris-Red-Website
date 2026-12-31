@@ -1,3 +1,4 @@
+import { getQuality, subscribeQuality, watchVisibility } from './performance';
 /* Aetheris pixel-dissolve canvas engine (adapted faithfully from the concept bundle). */
 
 const GLYPHS: Record<string, number[]> = {
@@ -169,19 +170,27 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
   let raf = 0;
   let alive = true;
   let progress: number | null = null;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  let dpr = 1;
+  let pixel = cfg.pixel;
+  let lastQuality = getQuality();
+  let lastFrame = 0;
+  let lastPointerEmit = 0;
+  let layoutDirty = true;
+  let pointerDirty = false;
 
-  const still = () => mq.matches;
+  const still = () => mq.matches || getQuality()==='lite';
 
   function layout() {
     W = Math.max(1, host.offsetWidth);
     H = Math.max(1, host.offsetHeight);
-    cw = Math.ceil(W / cfg.pixel);
-    chh = Math.ceil(H / cfg.pixel);
+    pixel=cfg.pixel*(getQuality()==='full'?1:getQuality()==='balanced'?1.6:2.2);
+    dpr=Math.min(getQuality()==='full'?1.5:1,window.devicePixelRatio || 1);
+    cw = Math.ceil(W / pixel);
+    chh = Math.ceil(H / pixel);
     field.width = cw;
     field.height = chh;
-    field.style.width = `${cw * cfg.pixel}px`;
-    field.style.height = `${chh * cfg.pixel}px`;
+    field.style.width = `${cw * pixel}px`;
+    field.style.height = `${chh * pixel}px`;
     img = f!.createImageData(cw, chh);
 
     const n = cfg.axis === 'y' ? cw : chh;
@@ -244,8 +253,8 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
 
         const w = baseW + lick;
         let v = smooth((along + w - startVal + intro * 0.42) / cfg.span);
-        const X = (x + 0.5) * cfg.pixel;
-        const Y = (y + 0.5) * cfg.pixel;
+        const X = (x + 0.5) * pixel;
+        const Y = (y + 0.5) * pixel;
 
         if (sy > -1e3) {
           const b = sy - Y;
@@ -467,13 +476,20 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
     mc.fillText(lab, bx + 19, by + 11.5);
   }
 
-  let inView = true;
+  let inView = false;
   let lastFlameTick = 0;
 
   function frame() {
     raf = 0;
-    if (!alive) return;
+    if (!alive || !inView || document.hidden) return;
     const now = performance.now();
+    const quality=getQuality();
+    const changed=quality!==lastQuality;
+    if(changed||layoutDirty){lastQuality=quality;layout();layoutDirty=false;lastFlameTick=0;}
+    const interval=quality==='full'?30:quality==='balanced'?66:100;
+    if(!changed && lastFrame && now-lastFrame<interval){if(!still() || pointerDirty)wake();return;}
+    lastFrame=now;
+    if(pointerDirty && now-lastPointerEmit>=80){pointerDirty=false;lastPointerEmit=now;emitPointer(inside);}
     const t = now - t0;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -484,8 +500,8 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
 
     const needsFast =
       (cfg.intro && !still() && t < 1300) ||
-      heat !== target ||
-      now - sweepAt < 950 ||
+      (!still() && heat !== target) ||
+      (!still() && now - sweepAt < 950) ||
       (inside && !still());
 
     // Step 8-bit flame at a cozy ~10fps when idle to stay crisp and lightweight
@@ -496,30 +512,20 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
     drawWord(now, t);
     drawMarks(now);
 
-    if (inView && !still()) {
-      wake();
-    } else if (needsFast) {
-      wake();
-    }
+    if ((!still() || pointerDirty) && inView) wake();
   }
 
   function wake() {
-    if (!raf && alive) {
+    if (!raf && alive && inView && !document.hidden) {
       raf = requestAnimationFrame(frame);
     }
   }
 
-  let io: IntersectionObserver | null = null;
-  if (typeof IntersectionObserver !== 'undefined') {
-    io = new IntersectionObserver(
-      (entries) => {
-        inView = entries.some((e) => e.isIntersecting);
-        if (inView) wake();
-      },
-      { threshold: 0.01 }
-    );
-    io.observe(host);
-  }
+  const unwatch = watchVisibility(host, visible => {
+    inView=visible;
+    if(visible){lastFrame=0;lastFlameTick=0;wake();}
+    else {cancelAnimationFrame(raf);raf=0;}
+  });
 
   function emitPointer(isInside: boolean) {
     if (!cfg.onPointer) return;
@@ -534,17 +540,19 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
   }
 
   const move = (e: PointerEvent) => {
+    if(still() || !W || !H) return;
     const b = host.getBoundingClientRect();
     px = ((e.clientX - b.left) * W) / Math.max(1, b.width);
     py = ((e.clientY - b.top) * H) / Math.max(1, b.height);
     inside = true;
-    emitPointer(true);
+    pointerDirty=true;
     wake();
   };
 
   const leave = () => {
+    if(!inside)return;
     inside = false;
-    emitPointer(false);
+    pointerDirty=true;
     wake();
   };
 
@@ -564,7 +572,8 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
   };
 
   const relayout = () => {
-    layout();
+    layoutDirty=true;
+    lastFlameTick=0;lastFrame=0;
     wake();
   };
 
@@ -577,13 +586,14 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
 
   const ro = new ResizeObserver(relayout);
   ro.observe(host);
-  mq.addEventListener('change', wake);
+  const syncQuality=()=>{lastFrame=0;lastFlameTick=0;wake();};
+  const unsubscribe=subscribeQuality(syncQuality);
+  mq.addEventListener('change', syncQuality);
   if (document.fonts) {
     document.fonts.ready.then(wake);
   }
 
-  layout();
-  frame();
+  wake();
 
   return {
     rescan,
@@ -595,8 +605,9 @@ export function createDissolveEngine(options: DissolveOptions): DissolveControll
       alive = false;
       cancelAnimationFrame(raf);
       ro.disconnect();
-      io?.disconnect();
-      mq.removeEventListener('change', wake);
+      unwatch();
+      unsubscribe();
+      mq.removeEventListener('change', syncQuality);
       host.removeEventListener('pointermove', move);
       host.removeEventListener('pointerleave', leave);
       host.removeEventListener('pointercancel', leave);
