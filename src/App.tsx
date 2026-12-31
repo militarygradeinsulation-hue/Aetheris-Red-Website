@@ -12,7 +12,10 @@ import {
   GrowIcon,
   WatchIcon,
 } from './components/Icons';
-import { ModalHost, type ModalType } from './components/InteractiveModals';
+import { ModalHost, WelcomeCtaModal, type ModalType } from './components/InteractiveModals';
+import { CrosshairScopeCursor } from './components/CrosshairScopeCursor';
+import { ScannerCardStream } from './components/ScannerCardStream';
+import { RobotHumanSection } from './components/RobotHumanAscii';
 import {
   BusinessForensicsSection,
   CommandSection,
@@ -121,9 +124,29 @@ export default function App() {
   const heroPx = useParallax(hostRef);
 
   const [modal, setModal] = useState<ModalType>(null);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('Home');
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('aetheris_cta_seen')) return;
+    } catch {
+      // Ignore storage access errors in restricted frames
+    }
+    const timer = window.setTimeout(() => setWelcomeOpen(true), 600);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const closeWelcome = () => {
+    setWelcomeOpen(false);
+    try {
+      sessionStorage.setItem('aetheris_cta_seen', '1');
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   const [coords, setCoords] = useState({
     x: '0487',
@@ -186,23 +209,23 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-[#060606] text-[#f6efe4] flex flex-col">
       {/* ================= TOP NAVIGATION BAR ================= */}
-      <header className="ae-glass-nav sticky top-0 z-40 h-[62px] border-b border-[#f6efe4]/14 px-5 sm:px-8 lg:px-10 flex items-center justify-between gap-4">
+      <header className="ae-glass-nav sticky top-0 z-40 h-[62px] border-b border-[#f6efe4]/14 px-4 sm:px-8 lg:px-10 flex items-center justify-between gap-3">
         {/* Left brand lockup + descriptor */}
-        <div className="flex items-center gap-5 min-w-0">
+        <div className="flex items-center gap-4 sm:gap-5 min-w-0">
           <a
             href="#home"
             onClick={(e) => {
               e.preventDefault();
               scrollToSection('home', 'Home');
             }}
-            className="flex items-center gap-3 shrink-0 group"
+            className="flex items-center gap-2.5 sm:gap-3 shrink-0 group"
           >
-            <AetherisSeal className="w-10 h-10 transition-transform group-hover:scale-105" />
+            <AetherisSeal className="w-8 h-8 sm:w-10 sm:h-10 transition-transform group-hover:scale-105" />
             <div className="flex flex-col leading-none">
-              <span className="font-brand font-bold text-[20px] tracking-[0.18em] text-[#f6efe4] uppercase">
+              <span className="font-brand font-bold text-[17px] sm:text-[20px] tracking-[0.16em] sm:tracking-[0.18em] text-[#f6efe4] uppercase">
                 AETHERIS
               </span>
-              <span className="font-tactical text-[9.5px] tracking-[0.34em] text-[#cfc7ba] mt-[3px] uppercase">
+              <span className="font-tactical text-[8.5px] sm:text-[9.5px] tracking-[0.3em] sm:tracking-[0.34em] text-[#cfc7ba] mt-[2px] sm:mt-[3px] uppercase">
                 TECHNOLOGY
               </span>
             </div>
@@ -388,7 +411,7 @@ export default function App() {
       <main id="home" className="flex-1">
         <section
           ref={hostRef}
-          className="ae-stage-3d relative w-full min-h-[780px] lg:h-[calc(100vh-106px)] lg:min-h-[760px] lg:max-h-[900px] overflow-hidden bg-[#060606] cursor-crosshair select-none"
+          className="ae-stage-3d relative w-full pb-6 lg:pb-0 lg:h-[calc(100vh-106px)] lg:min-h-[760px] lg:max-h-[900px] overflow-hidden bg-[#060606] cursor-crosshair select-none"
         >
           {/* Generated ultra-crisp monochrome refinery photo with subtle 3D scroll & pointer parallax */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[66%] overflow-hidden bg-[#050505]">
@@ -483,13 +506,13 @@ export default function App() {
             className="pointer-events-none absolute inset-0 z-20"
           />
 
-          {/* TECHNOLOGY wide-tracked rule right beneath pixel wordmark */}
-          <div className="pointer-events-none absolute inset-x-0 top-[72.2%] sm:top-[73.2%] z-20 flex items-center justify-center gap-4 px-8 sm:px-24">
-            <span className="hidden sm:block h-[1px] w-28 lg:w-52 bg-gradient-to-r from-transparent to-[#f6efe4]/80" />
-            <span className="font-sans text-[11px] sm:text-[15px] lg:text-[19px] font-medium tracking-[0.72em] text-[#f6efe4] pl-[0.72em]">
+          {/* TECHNOLOGY wide-tracked rule right beneath pixel wordmark (desktop positioned) */}
+          <div className="pointer-events-none hidden lg:flex absolute inset-x-0 top-[73.2%] z-20 items-center justify-center gap-4 px-24">
+            <span className="h-[1px] w-28 lg:w-52 bg-gradient-to-r from-transparent to-[#f6efe4]/80" />
+            <span className="font-sans text-[19px] font-medium tracking-[0.72em] text-[#f6efe4] pl-[0.72em]">
               TECHNOLOGY
             </span>
-            <span className="hidden sm:block h-[1px] w-28 lg:w-52 bg-gradient-to-l from-transparent to-[#f6efe4]/80" />
+            <span className="h-[1px] w-28 lg:w-52 bg-gradient-to-l from-transparent to-[#f6efe4]/80" />
           </div>
 
           {/* Interactive Crosshair Reticle + Laser Beam Canvas */}
@@ -630,8 +653,8 @@ export default function App() {
           <DottedEmblem className="hidden lg:flex absolute left-[76px] bottom-[34px] z-30 w-[82px] h-[82px]" />
           <DottedEmblem className="hidden lg:flex absolute right-[76px] bottom-[34px] z-30 w-[82px] h-[82px]" />
 
-          {/* Bottom 4-Column Service Directory inside Crimson 8-bit Flame Zone (smoked glass tray) */}
-          <div className="ae-glass-red absolute bottom-5 sm:bottom-7 lg:bottom-[26px] inset-x-5 sm:inset-x-10 lg:inset-x-[186px] z-30 px-5 sm:px-7 py-4 grid grid-cols-2 lg:grid-cols-4 gap-y-5 gap-x-6 lg:gap-x-0">
+          {/* Bottom 4-Column Service Directory inside Crimson 8-bit Flame Zone (natural stack on mobile, absolute on lg+) */}
+          <div className="ae-glass-red relative lg:absolute mt-6 lg:mt-0 lg:bottom-[26px] mx-5 sm:mx-10 lg:mx-0 lg:inset-x-[186px] z-30 px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-5 gap-x-6 lg:gap-x-0">
             {DIRECTORY.map((col, idx) => (
               <nav
                 key={col.title}
@@ -686,6 +709,12 @@ export default function App() {
         {/* ================= SCREEN 5: WHY? PODCAST / INTERVIEWS ================= */}
         <WhySection />
 
+        {/* ================= FORENSIC DOSSIER SCANNER STREAM ================= */}
+        <ScannerCardStream />
+
+        {/* ================= HUMAN + SUPER INTELLIGENCE ASCII BRIDGE ================= */}
+        <RobotHumanSection onRequestReview={() => setModal({ kind: 'review' })} />
+
         {/* ================= SECTION 6: REAL BUSINESSFORENSICS.TECH CONTENT & PRICING ================= */}
         <BusinessForensicsSection onOpenModal={setModal} />
       </main>
@@ -725,8 +754,32 @@ export default function App() {
         </div>
       </footer>
 
+      {/* Auto-opening Guarantee / CTA Popup on First Visit */}
+      <WelcomeCtaModal
+        open={welcomeOpen}
+        onClose={closeWelcome}
+        onClaim={() => {
+          closeWelcome();
+          setModal({ kind: 'review', focus: 'General Forensic Review' });
+        }}
+      />
+
       {/* Interactive Modal Experiences */}
       <ModalHost modal={modal} onClose={() => setModal(null)} onOpenModal={setModal} />
+
+      {/* Desktop Forensic Crosshair Scope Cursor */}
+      <CrosshairScopeCursor
+        config={{
+          color: '#f6efe4',
+          lockedColor: '#e81911',
+          radius: 26,
+          scanSpeed: 0.045,
+          pointerAnim: true,
+          pointerSpeedMult: 2.2,
+          clickAnim: true,
+          clickSqueeze: 0.72,
+        }}
+      />
     </div>
   );
 }

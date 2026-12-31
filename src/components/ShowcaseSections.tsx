@@ -3,6 +3,8 @@ import { createDissolveEngine, type DissolveController } from '../lib/aeDissolve
 import { useParallax } from '../lib/useParallax';
 import { AetherisMark, AetherisSeal, ArrowRightIcon } from './Icons';
 import type { ModalType } from './InteractiveModals';
+import { AetherisRadar } from './AetherisRadar';
+import { MindPrintBrain3D, type ProjectedBrainNode } from './MindPrintBrain3D';
 
 export const BUSINESS_INFO = {
   domain: 'https://businessforensics.tech',
@@ -22,13 +24,121 @@ export const BUSINESS_INFO = {
 export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }> = ({
   onOpenModal,
 }) => {
-  const hostRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLCanvasElement>(null);
   const wordRef = useRef<HTMLCanvasElement>(null);
   const marksRef = useRef<HTMLCanvasElement>(null);
-  const [activeNode, setActiveNode] = useState<'Remembers' | 'Decides' | 'Reacts'>('Decides');
-  const px = useParallax(hostRef);
 
+  const scrollProgressRef = useRef(0);
+  const scanIndexRef = useRef(0);
+  const lineRefs = useRef<Array<SVGPathElement | null>>([]);
+  const dotRefs = useRef<Array<HTMLSpanElement | null>>([]);
+
+  const [activeNode, setActiveNode] = useState<'Remembers' | 'Decides' | 'Reacts'>('Decides');
+  const [scanIndex, setScanIndex] = useState(0);
+  const [phase, setPhase] = useState<0 | 1 | 2>(0);
+  const [scrollPct, setScrollPct] = useState(0);
+  const [hudHidden, setHudHidden] = useState(false);
+
+  const scanNodes: Array<{
+    code: string;
+    key: 'Remembers' | 'Decides' | 'Reacts';
+    label: string;
+    status: string;
+    labelX: number;
+    labelY: number;
+    align: 'left' | 'right';
+  }> = [
+    {
+      code: 'MEM-00',
+      key: 'Remembers',
+      label: 'First word online',
+      status: 'INDEXED',
+      labelX: 43,
+      labelY: 16,
+      align: 'left',
+    },
+    {
+      code: 'REM-01',
+      key: 'Remembers',
+      label: 'Written accounts',
+      status: 'READING',
+      labelX: 41,
+      labelY: 42,
+      align: 'left',
+    },
+    {
+      code: 'DEC-04',
+      key: 'Decides',
+      label: 'Operating equation',
+      status: 'LOCKED',
+      labelX: 85,
+      labelY: 16,
+      align: 'right',
+    },
+    {
+      code: 'EMO-07',
+      key: 'Reacts',
+      label: 'Emotion from photos',
+      status: 'MAPPED',
+      labelX: 87,
+      labelY: 34,
+      align: 'right',
+    },
+    {
+      code: 'LIK-09',
+      key: 'Reacts',
+      label: 'Likes & dislikes',
+      status: 'VERIFIED',
+      labelX: 86,
+      labelY: 54,
+      align: 'right',
+    },
+    {
+      code: 'CLN-12',
+      key: 'Decides',
+      label: 'Clone profile ready',
+      status: 'ACTIVE',
+      labelX: 73,
+      labelY: 64,
+      align: 'right',
+    },
+  ];
+
+  // Keep refs synced for Three.js loop without re-mounting WebGL
+  useEffect(() => {
+    scanIndexRef.current = scanIndex;
+  }, [scanIndex]);
+
+  // Scroll-linked choreography: 0.0-0.34 forward, 0.34-0.68 turn left, 0.68-1.0 X-ray
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const track = trackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const total = Math.max(1, rect.height - window.innerHeight);
+      const raw = Math.max(0, Math.min(1, -rect.top / total));
+      scrollProgressRef.current = raw;
+      setScrollPct(Math.round(raw * 100));
+      setPhase(raw < 0.34 ? 0 : raw < 0.68 ? 1 : 2);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  // Dissolve crimson 8-bit flame field
   useEffect(() => {
     if (!hostRef.current || !fieldRef.current) return;
     const fx = createDissolveEngine({
@@ -39,12 +149,12 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
       text: 'MINDPRINT',
       color: '#ab0b09',
       dark: '#140101',
-      start: 0.56,
-      span: 0.16,
+      start: 0.66,
+      span: 0.14,
       pixel: 5,
-      wordWidth: 0.78,
-      wordY: 0.68,
-      rest: [0.195, 0.61],
+      wordWidth: 0.72,
+      wordY: 0.74,
+      rest: [0.195, 0.66],
       restLabel: 'D6',
       showWordmarks: false,
       showBeam: true,
@@ -53,224 +163,337 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
     return () => fx.destroy();
   }, []);
 
-  const callouts: Array<{
-    key: 'Remembers' | 'Decides' | 'Reacts';
-    desc: string;
-    labelPos: string;
-    dotPos: string;
-    line: string;
-  }> = [
-    {
-      key: 'Remembers',
-      desc: 'Every written record by them and about them, back to their first word online.',
-      labelPos: 'left-[35%] top-[8%]',
-      dotPos: 'left-[45.6%] top-[19.3%]',
-      line: 'M 36.2 12.8 L 45.6 19.3',
-    },
-    {
-      key: 'Decides',
-      desc: 'A complete equation for how they think, act, and operate.',
-      labelPos: 'right-[8%] top-[8%]',
-      dotPos: 'left-[78.6%] top-[16.4%]',
-      line: 'M 86.2 11.8 L 78.6 16.4',
-    },
-    {
-      key: 'Reacts',
-      desc: 'Emotions, likes, and dislikes pulled from pictures and written accounts.',
-      labelPos: 'right-[4.5%] top-[41%]',
-      dotPos: 'left-[82.1%] top-[36.2%]',
-      line: 'M 91.5 40.5 L 82.1 36.2',
-    },
-  ];
+  // Sequential live reading node sweep
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      setScanIndex((prev) => (prev + 1) % 6);
+    }, 1600);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Direct DOM projection updater (60fps, zero React re-renders!)
+  const handleProject = (projected: ProjectedBrainNode[], xray: number) => {
+    const isXray = xray > 0.42;
+    projected.forEach((pt, idx) => {
+      const node = scanNodes[idx];
+      const line = lineRefs.current[idx];
+      const dot = dotRefs.current[idx];
+      const isActive = idx === scanIndexRef.current;
+
+      if (dot) {
+        dot.style.left = `${pt.x.toFixed(2)}%`;
+        dot.style.top = `${pt.y.toFixed(2)}%`;
+        dot.style.opacity = pt.visible ? '1' : '0';
+        dot.style.borderColor = isActive ? (isXray ? '#7ef0ff' : '#ff3a2e') : 'rgba(246,239,228,0.5)';
+      }
+
+      if (line && node) {
+        if (!pt.visible) {
+          line.setAttribute('opacity', '0');
+          return;
+        }
+        const bendX = node.align === 'left' ? Math.max(pt.x - 5, node.labelX + 2) : Math.min(pt.x + 5, node.labelX - 2);
+        const d = `M ${pt.x.toFixed(2)} ${pt.y.toFixed(2)} L ${bendX.toFixed(2)} ${node.labelY} L ${node.labelX} ${node.labelY}`;
+        line.setAttribute('d', d);
+        line.setAttribute('stroke', isActive ? (isXray ? '#7ef0ff' : '#ff3a2e') : '#f6efe4');
+        line.setAttribute('opacity', isActive ? '0.96' : '0.35');
+        line.setAttribute('stroke-width', isActive ? '1.6' : '0.9');
+        line.setAttribute('stroke-dasharray', isActive ? 'none' : '3 4');
+      }
+    });
+  };
+
+  const jumpToPhase = (target: 0 | 1 | 2) => {
+    const val = target === 0 ? 0.25 : target === 1 ? 0.62 : 0.96;
+    const track = trackRef.current;
+    if (track) {
+      const top = track.getBoundingClientRect().top + window.scrollY;
+      const total = Math.max(1, track.offsetHeight - window.innerHeight);
+      window.scrollTo({ top: top + total * val, behavior: 'smooth' });
+    }
+  };
+
+  const currentScanNode = scanNodes[scanIndex];
+  const isXrayPhase = phase === 2;
+  const phaseLabel =
+    phase === 0 ? '01 / FORWARD' : phase === 1 ? '02 / LEFT TURN' : '03 / X-RAY SCAN';
 
   return (
     <section
       id="mindprint"
-      ref={hostRef}
-      className="ae-stage-3d relative w-full h-[640px] sm:h-[720px] lg:h-[820px] overflow-hidden bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15 cursor-crosshair select-none"
+      ref={trackRef}
+      className="relative w-full h-[210vh] md:h-[250vh] bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15"
     >
-      {/* Subtle radial backlight behind the brain with parallax */}
+      {/* Sticky full-viewport WebGL 3D stage */}
       <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 65% 42%, rgba(92,86,82,0.5) 0%, rgba(16,12,12,0.92) 45%, #060606 78%)',
-          transform: `translate3d(${px.mx * -12}px, ${px.scroll * -30 + px.my * -10}px, 0)`,
-        }}
-      />
-
-      {/* Slowly rotating orbital dotted arc around the brain */}
-      <svg
-        viewBox="0 0 1440 820"
-        className="pointer-events-none absolute inset-0 w-full h-full hidden sm:block"
-        fill="none"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-        style={{ transform: `translate3d(${px.mx * 10}px, ${px.scroll * 18}px, 0)` }}
+        ref={hostRef}
+        className="sticky top-[62px] w-full h-[calc(100svh-62px)] min-h-[560px] max-h-[960px] overflow-hidden bg-[#060606] select-none"
       >
-        <g className="ae-orbit-slow">
-          <circle
-            cx="885"
-            cy="300"
-            r="380"
-            stroke="#f6efe4"
-            strokeWidth="1.3"
-            strokeDasharray="1.8 7.2"
-            opacity="0.52"
-          />
-          <circle
-            cx="885"
-            cy="300"
-            r="320"
-            stroke="#e81911"
-            strokeWidth="1"
-            strokeDasharray="2 10"
-            opacity="0.34"
-          />
-        </g>
-      </svg>
-
-      {/* Dissolve crimson 8-bit flame field */}
-      <canvas
-        ref={fieldRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10"
-        style={{ imageRendering: 'pixelated' }}
-      />
-
-      {/* Transparent 3D brain cutout: floating animation + cursor 3D perspective tilt + scroll parallax */}
-      <div
-        className="pointer-events-none absolute inset-y-0 right-[-10%] sm:right-[-2%] lg:right-[2%] w-[92%] sm:w-[70%] lg:w-[66%] z-10 flex items-center justify-center transition-transform duration-150 ease-out"
-        style={{
-          transform: `perspective(1200px) translate3d(${px.mx * 24}px, ${px.scroll * -34 + px.my * 16}px, 40px) rotateY(${px.mx * 7}deg) rotateX(${-px.my * 5}deg)`,
-        }}
-      >
-        <img
-          src="/assets/aetheris/mindprint_opening_screen_0.webp"
-          alt="3D sculptural grey brain specimen representing MindPrint cognitive analysis"
-          className="ae-brain-animate w-full h-full object-contain object-center"
+        {/* Subtle radial backlight shifting cool cyan in X-ray mode */}
+        <div
+          className="pointer-events-none absolute inset-0 transition-all duration-500"
+          style={{
+            background: isXrayPhase
+              ? 'radial-gradient(circle at 60% 42%, rgba(44,178,200,0.28) 0%, rgba(12,14,18,0.92) 48%, #060606 78%)'
+              : 'radial-gradient(circle at 60% 42%, rgba(92,86,82,0.44) 0%, rgba(16,12,12,0.92) 46%, #060606 78%)',
+          }}
         />
-      </div>
 
-      {/* Pixel MINDPRINT wordmark on top of brain base + crimson field */}
-      <canvas
-        ref={wordRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-20"
-      />
+        {/* Slowly rotating orbital dotted arcs */}
+        <svg
+          viewBox="0 0 1440 820"
+          className="pointer-events-none absolute inset-0 w-full h-full hidden sm:block"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <g className="ae-orbit-slow">
+            <circle
+              cx="885"
+              cy="300"
+              r="380"
+              stroke={isXrayPhase ? '#7ef0ff' : '#f6efe4'}
+              strokeWidth="1.2"
+              strokeDasharray="1.8 7.2"
+              opacity={isXrayPhase ? 0.65 : 0.4}
+            />
+            <circle
+              cx="885"
+              cy="300"
+              r="320"
+              stroke="#e81911"
+              strokeWidth="1"
+              strokeDasharray="2 10"
+              opacity="0.34"
+            />
+          </g>
+        </svg>
 
-      {/* Live reticle and beam */}
-      <canvas
-        ref={marksRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-30"
-      />
+        {/* Dissolve crimson 8-bit flame field */}
+        <canvas
+          ref={fieldRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{ imageRendering: 'pixelated' }}
+        />
 
-      {/* Callout leader lines (desktop) */}
-      <svg
-        viewBox="0 0 100 100"
-        className="pointer-events-none absolute inset-0 w-full h-full z-30 hidden md:block"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        style={{ transform: `translate3d(${px.mx * 16}px, ${px.my * 10 + px.scroll * -18}px, 0)` }}
-      >
-        {callouts.map((c) => (
-          <path
-            key={c.key}
-            d={c.line}
-            stroke="#f6efe4"
-            strokeWidth="0.16"
-            vectorEffect="non-scaling-stroke"
-            opacity="0.9"
+        {/* GENUINE 3D THREE.JS WEBGL BRAIN (isolated mount container, unobstructed center) */}
+        <div className="absolute inset-0 md:left-[18%] lg:left-[22%] z-20 pointer-events-none">
+          <MindPrintBrain3D
+            scrollProgressRef={scrollProgressRef}
+            scanIndexRef={scanIndexRef}
+            onProject={handleProject}
           />
-        ))}
-      </svg>
+        </div>
 
-      {/* Interactive callout labels & animated synaptic pulse nodes */}
-      <div
-        className="hidden md:block absolute inset-0 z-40 pointer-events-none"
-        style={{ transform: `translate3d(${px.mx * 16}px, ${px.my * 10 + px.scroll * -18}px, 0)` }}
-      >
-        {callouts.map((c, idx) => (
-          <React.Fragment key={c.key}>
-            <span
-              className={`ae-synapse-pulse ${
-                idx === 1 ? 'ae-synapse-delay-1' : idx === 2 ? 'ae-synapse-delay-2' : ''
-              } absolute ${c.dotPos} w-4 h-4 rounded-full border border-[#ff2a1f]`}
+        {/* Pixel MINDPRINT wordmark */}
+        <canvas
+          ref={wordRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30"
+        />
+
+        {/* Live reticle and beam */}
+        <canvas
+          ref={marksRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30"
+        />
+
+        {/* Desktop 3D-locked SVG pointer leader lines */}
+        <svg
+          viewBox="0 0 100 100"
+          className="pointer-events-none absolute inset-0 md:left-[18%] lg:left-[22%] w-full md:w-[82%] lg:w-[78%] h-full z-30 hidden md:block"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {scanNodes.map((n, idx) => (
+            <path
+              key={n.code}
+              ref={(el) => {
+                lineRefs.current[idx] = el;
+              }}
+              stroke="#f6efe4"
+              strokeWidth="1"
+              vectorEffect="non-scaling-stroke"
+              fill="none"
+              opacity="0.35"
             />
-            <span
-              className={`absolute ${c.dotPos} -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#ff2a1f] shadow-[0_0_12px_rgba(255,42,31,0.95)]`}
-            />
+          ))}
+        </svg>
+
+        {/* Desktop 3D-locked target rings + interactive telemetry tags (solid translucent rgba, no backdrop-filter over WebGL) */}
+        <div className="hidden md:block absolute inset-0 md:left-[18%] lg:left-[22%] w-full md:w-[82%] lg:w-[78%] z-40 pointer-events-none">
+          {scanNodes.map((n, idx) => {
+            const isActive = scanIndex === idx;
+            return (
+              <React.Fragment key={n.code}>
+                <span
+                  ref={(el) => {
+                    dotRefs.current[idx] = el;
+                  }}
+                  className="absolute w-4 h-4 rounded-full border pointer-events-none"
+                  style={{ transform: 'translate(-50%, -50%)' }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScanIndex(idx);
+                    setActiveNode(n.key);
+                  }}
+                  style={{
+                    left: `${n.labelX}%`,
+                    top: `${n.labelY}%`,
+                    transform: n.align === 'left' ? 'translate(-100%, -50%)' : 'translate(0, -50%)',
+                    backgroundColor: isActive ? 'rgba(22, 6, 6, 0.92)' : 'rgba(10, 9, 9, 0.78)',
+                  }}
+                  className={`pointer-events-auto absolute px-2.5 py-1.5 text-left border transition-colors ${
+                    isActive
+                      ? isXrayPhase
+                        ? 'border-[#7ef0ff]'
+                        : 'border-[#e81911]'
+                      : 'opacity-72 hover:opacity-100 border-[#f6efe4]/22'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-tactical text-[10px] tracking-[0.14em] uppercase whitespace-nowrap">
+                    <span className={isActive ? (isXrayPhase ? 'text-[#7ef0ff]' : 'text-[#ff3a2e]') : 'text-[#cfc7ba]'}>
+                      {n.code}
+                    </span>
+                    <span className="text-[#f6efe4]/35">|</span>
+                    <span className="text-[#f6efe4]/80">{isActive ? 'READING' : n.status}</span>
+                  </div>
+                  <div className="font-sans text-[11.5px] font-medium text-[#f6efe4] whitespace-nowrap mt-0.5">
+                    {n.label}
+                  </div>
+                </button>
+              </React.Fragment>
+            );
+          })}
+        </div>
+
+        {/* Corner brackets */}
+        <div className="pointer-events-none absolute inset-3 sm:inset-7 z-30">
+          <div className="absolute top-0 left-0 w-5 h-5 sm:w-7 sm:h-7 border-t-[1.5px] border-l-[1.5px] border-[#f6efe4]/80" />
+          <div className="absolute top-0 right-0 w-5 h-5 sm:w-7 sm:h-7 border-t-[1.5px] border-r-[1.5px] border-[#f6efe4]/80" />
+          <div className="absolute bottom-0 left-0 w-5 h-5 sm:w-7 sm:h-7 border-b-[1.5px] border-l-[1.5px] border-[#f6efe4]/80" />
+          <div className="absolute bottom-0 right-0 w-5 h-5 sm:w-7 sm:h-7 border-b-[1.5px] border-r-[1.5px] border-[#f6efe4]/80" />
+        </div>
+
+        {/* Top-left compact title & copy block (solid translucent obsidian, zero backdrop-filter over WebGL) */}
+        <div className="relative z-40 px-5 sm:px-10 lg:px-14 pt-6 sm:pt-10 max-w-[430px] pointer-events-none">
+          <div className="flex items-center justify-between gap-3 mb-3 sm:mb-5">
+            <div className="flex items-center gap-2.5">
+              <AetherisMark className="w-6 h-4 sm:w-7 sm:h-5" />
+              <span className="font-brand font-bold text-sm sm:text-base tracking-[0.14em] text-[#f6efe4]">
+                MINDPRINT 3D
+              </span>
+            </div>
+            <div className="px-2.5 py-1 border border-[#f6efe4]/24 bg-[#0b0a0a]/88 font-tactical text-[10px] tracking-[0.14em] uppercase whitespace-nowrap">
+              <span className={isXrayPhase ? 'text-[#7ef0ff]' : 'text-[#ff5b52]'}>{phaseLabel}</span>
+            </div>
+          </div>
+
+          <h2
+            className="font-display font-bold text-[#f6efe4] leading-[1.0] tracking-[-0.02em]"
+            style={{ fontSize: 'clamp(1.85rem, 3.8vw, 3.35rem)' }}
+          >
+            Know how they
+            <br />
+            think <span className="text-[#e81911]">first.</span>
+          </h2>
+
+          <p className="mt-2.5 text-[13px] sm:text-[15px] text-[#e8e0d4] leading-snug">
+            Every word written by or about them since day one. Every emotion and preference read from pictures. One operating equation: <span className="text-[#f6efe4] font-semibold">the closest thing to a clone.</span>
+          </p>
+
+          <div className="mt-3 pl-3 border-l-2 border-[#e81911] space-y-1">
+            <p className="font-brand font-semibold text-[12px] sm:text-[13.5px] leading-snug text-[#f6efe4]">
+              What if you could hire the right person the first and last time? What if you could know what your client thinks and needs without talking to them?
+            </p>
+            <p className="font-tactical text-[10.5px] sm:text-[11.5px] tracking-[0.16em] uppercase text-[#ff3a2e]">
+              It&apos;s possible.
+            </p>
+          </div>
+
+          {/* Mobile active reading node readout (static indicator) */}
+          <div className="md:hidden mt-3 inline-flex items-center gap-2 px-2.5 py-1 border border-[#f6efe4]/22 bg-[#0b0a0a]/90 font-tactical text-[10px] tracking-[0.12em] uppercase">
+            <span className="text-[#ff5b52]">{currentScanNode.code}</span>
+            <span className="text-[#f6efe4]">{currentScanNode.label}</span>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3 pointer-events-auto">
             <button
               type="button"
-              onClick={() => setActiveNode(c.key)}
-              className={`pointer-events-auto ae-glass absolute ${c.labelPos} px-3 py-1 font-mono text-xs sm:text-sm tracking-[0.06em] transition-colors ${
-                activeNode === c.key ? 'text-white border-[#e81911]' : 'text-[#f6efe4]/90 hover:text-white'
-              }`}
+              onClick={() => onOpenModal({ kind: 'mindprint', section: activeNode })}
+              className="inline-flex items-center gap-3 px-5 py-2.5 bg-[#c8120d] hover:bg-[#e51911] text-white font-brand font-semibold text-xs sm:text-sm uppercase tracking-[0.08em] rounded-[2px] border border-[#ff6b61]/35 transition-colors"
             >
-              {c.key}
+              Start a MindPrint
+              <ArrowRightIcon className="w-4 h-3" />
             </button>
-          </React.Fragment>
-        ))}
-      </div>
-
-      {/* Corner brackets */}
-      <div className="pointer-events-none absolute inset-4 sm:inset-7 z-30">
-        <div className="absolute top-0 left-0 w-7 h-7 border-t-[1.5px] border-l-[1.5px] border-[#f6efe4]/80" />
-        <div className="absolute top-0 right-0 w-7 h-7 border-t-[1.5px] border-r-[1.5px] border-[#f6efe4]/80" />
-        <div className="absolute bottom-0 left-0 w-7 h-7 border-b-[1.5px] border-l-[1.5px] border-[#f6efe4]/80" />
-        <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[1.5px] border-r-[1.5px] border-[#f6efe4]/80" />
-      </div>
-
-      {/* Left copy block */}
-      <div className="relative z-40 px-8 sm:px-14 lg:px-16 pt-12 sm:pt-16 max-w-xl">
-        <div className="flex items-center gap-3 mb-8 sm:mb-10">
-          <AetherisMark className="w-7 h-5" />
-          <span className="font-display font-bold text-lg tracking-[0.14em] text-[#f6efe4]">
-            AETHERIS
-          </span>
+          </div>
         </div>
 
-        <h2
-          className="font-display font-bold text-[#f6efe4] leading-[1.02] tracking-[-0.02em]"
-          style={{ fontSize: 'clamp(2.4rem, 4.5vw, 4rem)' }}
+        {/* Unified Collapsible Bottom Control Dock (scroll phase switcher + capability strip) */}
+        <div
+          className={`absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[min(960px,94vw)] transition-transform duration-300 ${
+            hudHidden ? 'translate-y-[calc(100%-28px)]' : 'translate-y-0'
+          }`}
         >
-          Know how they
-          <br />
-          think <span className="text-[#e81911]">first.</span>
-        </h2>
-
-        <p className="mt-4 text-[15px] sm:text-[17px] text-[#e8e0d4] leading-snug max-w-[440px]">
-          Every word written by or about them since day one. Every emotion and preference read from pictures. One operating equation: <span className="text-[#f6efe4] font-semibold">the closest thing to a clone.</span>
-        </p>
-
-        <div className="mt-5 pl-3.5 border-l-2 border-[#e81911] max-w-[460px] space-y-1.5">
-          <p className="font-brand font-semibold text-[13.5px] sm:text-[15px] leading-snug text-[#f6efe4]">
-            What if you could hire the right person the first and last time? What if you could know what your client thinks and needs without talking to them?
-          </p>
-          <p className="font-tactical text-[12px] tracking-[0.16em] uppercase text-[#ff3a2e]">
-            It&apos;s possible.
-          </p>
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setHudHidden((v) => !v)}
+              className="px-3.5 py-1 bg-[#0b0a0a]/92 border border-b-0 border-[#f6efe4]/24 font-tactical text-[10px] uppercase tracking-[0.16em] text-[#cfc7ba] hover:text-white transition-colors"
+            >
+              {hudHidden ? 'Show Controls' : 'Hide Controls'}
+            </button>
+          </div>
+          <div className="bg-[#120707]/92 border border-[#f6efe4]/26 px-4 py-2.5 sm:px-5 sm:py-3 flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-1.5">
+                {(['Forward', 'Left', 'X-Ray'] as const).map((label, idx) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => jumpToPhase(idx as 0 | 1 | 2)}
+                    className={`px-2.5 py-1 font-tactical text-[10px] sm:text-[11px] uppercase tracking-[0.12em] border transition-colors ${
+                      phase === idx
+                        ? idx === 2
+                          ? 'border-[#7ef0ff] text-[#7ef0ff] bg-[#0a2328]/80'
+                          : 'border-[#e81911] text-white bg-[#c8120d]/45'
+                        : 'border-[#f6efe4]/20 text-[#cfc7ba] hover:text-white'
+                    }`}
+                  >
+                    0{idx + 1} {label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 font-tactical text-[10px] tracking-[0.12em] text-[#cfc7ba] uppercase">
+                <span>Scan</span>
+                <div className="w-20 sm:w-28 h-[3px] bg-[#f6efe4]/18 overflow-hidden">
+                  <div
+                    className="h-full transition-all duration-100"
+                    style={{
+                      width: `${scrollPct}%`,
+                      backgroundColor: isXrayPhase ? '#7ef0ff' : '#e81911',
+                    }}
+                  />
+                </div>
+                <span className="tabular-nums text-[#f6efe4]">{scrollPct}%</span>
+              </div>
+            </div>
+            <div className="hidden sm:grid grid-cols-4 gap-3 pt-2 border-t border-[#f6efe4]/16 text-[12px] font-sans text-[#e8e0d4]">
+              <span className="text-left">Every word from day one</span>
+              <span className="text-center">Emotion &amp; taste from photos</span>
+              <span className="text-center">Complete operating equation</span>
+              <span className="text-right">Closest thing to a clone</span>
+            </div>
+          </div>
         </div>
-
-        <div className="mt-6 flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={() => onOpenModal({ kind: 'mindprint', section: activeNode })}
-            className="inline-flex items-center gap-3 px-6 py-3.5 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm sm:text-[15px] rounded-[2px] transition-colors"
-          >
-            Start a MindPrint
-            <ArrowRightIcon className="w-4 h-3" />
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom 4-item capability strip inside crimson field (glass tray) */}
-      <div className="ae-glass-red absolute bottom-7 sm:bottom-10 inset-x-6 sm:inset-x-12 lg:inset-x-14 z-40 px-5 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-[14px] font-sans text-[#f6efe4]">
-        <span className="sm:text-left">Every word from day one</span>
-        <span className="sm:text-center">Emotion &amp; taste from photos</span>
-        <span className="sm:text-center">Complete operating equation</span>
-        <span className="sm:text-right">Closest thing to a clone</span>
       </div>
     </section>
   );
@@ -1207,6 +1430,9 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
             </div>
           </div>
         </div>
+
+        {/* Connected Forensics Ecosystem Radar */}
+        <AetherisRadar onOpenModal={onOpenModal} />
 
         {/* The Money Leak Check: Found / Chosen / Delivered / Back */}
         <div id="reports">

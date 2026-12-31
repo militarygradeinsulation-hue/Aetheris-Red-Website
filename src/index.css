@@ -16,7 +16,7 @@
     font-family: "Hanken Grotesk", system-ui, sans-serif;
     margin: 0;
     padding: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -253,13 +253,102 @@
   will-change: transform, opacity, filter;
 }
 
+/* MindPrint X-Ray & Live Brain Reading Animations */
+.ae-brain-xray {
+  filter: grayscale(1) invert(1) contrast(2.05) brightness(1.08) sepia(1) hue-rotate(142deg) saturate(2.2);
+  mix-blend-mode: screen;
+}
+
+@keyframes ae-xray-sweep {
+  0% {
+    top: -12%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    top: 108%;
+    opacity: 0;
+  }
+}
+
+@keyframes ae-node-read {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+}
+
+@keyframes ae-neural-dash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.ae-xray-beam {
+  animation: ae-xray-sweep 3.2s linear infinite;
+}
+
+.ae-node-active {
+  animation: ae-node-read 1.25s ease-in-out infinite;
+}
+
+.ae-neural-trace {
+  animation: ae-neural-dash 1.8s linear infinite;
+}
+
+@keyframes ae-radar-spin {
+  from {
+    transform: rotate(20deg);
+  }
+  to {
+    transform: rotate(380deg);
+  }
+}
+
+.ae-radar-spin {
+  animation: ae-radar-spin 9s linear infinite;
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body,
+  button,
+  a,
+  select,
+  .cursor-crosshair,
+  .cursor-pointer,
+  .cursor-grab,
+  .cursor-grabbing,
+  .cursor-default {
+    cursor: none !important;
+  }
+  input,
+  textarea {
+    cursor: text !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ae-marquee-track,
   .ae-brain-animate,
   .ae-orbit-slow,
   .ae-synapse-pulse,
   .ae-glitch-enter,
-  .ae-glitch-field {
+  .ae-glitch-field,
+  .ae-xray-beam,
+  .ae-node-active,
+  .ae-neural-trace,
+  .ae-radar-spin {
     animation: none !important;
   }
   *,

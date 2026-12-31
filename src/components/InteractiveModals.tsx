@@ -116,14 +116,14 @@ export const ModalHost: React.FC<ModalHostProps> = ({ modal, onClose, onOpenModa
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/84 backdrop-blur-sm p-3 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto ae-glass bg-[#0b0a0a]/82 text-[#f6efe4] shadow-2xl">
+      <div className="relative w-full max-w-3xl max-h-[92svh] overflow-y-auto ae-glass bg-[#0b0a0a]/88 text-[#f6efe4] shadow-2xl">
         {/* Corner ticks */}
         <div className="pointer-events-none absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-[#e81911]" />
         <div className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#f6efe4]/60" />
@@ -1015,3 +1015,98 @@ const ConceptNoticeView: React.FC<{ onLaunchScan: () => void }> = ({ onLaunchSca
     </button>
   </div>
 );
+
+interface WelcomeCtaModalProps {
+  open: boolean;
+  onClose: () => void;
+  onClaim: () => void;
+}
+
+export const WelcomeCtaModal: React.FC<WelcomeCtaModalProps> = ({ open, onClose, onClaim }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/84 backdrop-blur-md p-3.5 sm:p-6"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="The Aetheris Guarantee"
+    >
+      <div className="relative w-full max-w-2xl max-h-[92svh] overflow-y-auto ae-glass-red ae-glitch-enter p-6 sm:p-10 border border-[#e81911]/60 shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
+        {/* Corner ticks */}
+        <div className="pointer-events-none absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#e81911]" />
+        <div className="pointer-events-none absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#f6efe4]/75" />
+        <div className="pointer-events-none absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#f6efe4]/75" />
+        <div className="pointer-events-none absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#e81911]" />
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close offer popup"
+          className="absolute top-3.5 right-3.5 p-2 text-[#cfc7ba] hover:text-white border border-transparent hover:border-[#f6efe4]/30 transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div className="flex items-center gap-3.5 mb-5 pr-8 ae-glitch-field" style={{ animationDelay: '60ms' }}>
+          <AetherisSeal className="w-12 h-12 sm:w-14 sm:h-14" />
+          <div className="flex flex-col leading-tight">
+            <span className="font-tactical text-[10.5px] sm:text-[11px] tracking-[0.22em] text-[#ff5b52] uppercase">
+              The Aetheris Guarantee
+            </span>
+            <span className="font-brand text-xs tracking-[0.1em] uppercase text-[#e8e0d4] mt-0.5">
+              The <span className="text-[#ff3a2e] font-bold">FIRST</span> in Human to Super Intelligence Forensics.
+            </span>
+          </div>
+        </div>
+
+        <h2
+          className="font-display font-bold leading-[1.06] tracking-[-0.02em] text-[#f6efe4] ae-glitch-field"
+          style={{ fontSize: 'clamp(1.6rem, 3.8vw, 2.5rem)', animationDelay: '130ms' }}
+        >
+          We give you the clients, employees, and tools you&apos;ve always wanted without the price tag or complexity.
+        </h2>
+
+        <p
+          className="mt-4 pl-3.5 border-l-2 border-[#e81911] font-brand font-semibold text-sm sm:text-base tracking-[0.04em] uppercase text-[#f6efe4] ae-glitch-field"
+          style={{ animationDelay: '200ms' }}
+        >
+          Be the <span className="text-[#ff3a2e] font-bold">FIRST</span> in your industry to use methodologies that are bleeding edge.
+        </p>
+
+        <div
+          className="mt-7 flex flex-col sm:flex-row gap-3 ae-glitch-field"
+          style={{ animationDelay: '260ms' }}
+        >
+          <button
+            type="button"
+            onClick={onClaim}
+            className="ae-glass-button inline-flex items-center justify-center gap-3 px-6 py-3.5 text-white font-brand font-semibold text-sm uppercase tracking-[0.08em] rounded-[2px] border border-[#ff6b61]/40 transition-colors"
+          >
+            <span>Claim Your Advantage</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center justify-center px-6 py-3.5 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-tactical text-xs uppercase tracking-[0.14em] transition-colors"
+          >
+            Explore the Site
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
