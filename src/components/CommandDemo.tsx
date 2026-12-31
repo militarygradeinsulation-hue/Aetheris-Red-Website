@@ -1,27 +1,46 @@
-import React from 'react';
-import { ArrowRight, BarChart3, Network, ShieldCheck, Workflow } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ExternalLink, Maximize2, X } from 'lucide-react';
 
-const capabilities = [
-  [Network, 'Connected systems', 'Bring your departments, data and operational context together.'],
-  [Workflow, 'Action plans', 'Prioritize findings and assign next steps across the business.'],
-  [ShieldCheck, 'Monitoring & alerts', 'Review changes in the systems and exposure points you choose to monitor.'],
-  [BarChart3, 'Goals & ROI', 'Track the outcomes and metrics that matter to your organization.'],
-] as const;
+const DEMO = 'https://aetheriscommand.lovable.app/demo';
+const control = 'inline-flex items-center gap-1.5 px-3 py-2 font-tactical text-[11px] uppercase tracking-[0.08em] text-white border border-[#f6efe4]/28 hover:border-white';
 
-export function CommandDemo({compact=false,onRequestAccess}: {compact?:boolean;onRequestAccess:()=>void}) {
-  return <div className={`relative w-full overflow-hidden border border-[#f6efe4]/22 ${compact?'ae-glass p-4 sm:p-6':'ae-glass-card py-10 sm:py-12 px-4 sm:px-8'}`}>
-    <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 left-1/2 -translate-x-1/2 w-20 h-20 flex items-center justify-center opacity-55">
-      <div className="ae-radar-spin absolute right-1/2 top-1/2 h-[3px] w-[260px] sm:w-[420px]" style={{transformOrigin:'right center'}}><div className="h-[1.5px] w-full bg-gradient-to-r from-transparent via-[#e81911] to-[#ff6b61] shadow-[0_0_16px_rgba(232,25,17,0.85)]" /></div>
-      {[1,2,3,4,5,6].map(n=><div key={n} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{width:`${n*6.5}rem`,height:`${n*6.5}rem`,border:`1px solid rgba(246,239,228,${Math.max(.05,.28-n*.035)})`}}/>)}
+export function CommandDemo() {
+  const [expanded, setExpanded] = useState(false);
+  const expandRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const close = () => {setExpanded(false); requestAnimationFrame(() => expandRef.current?.focus());};
+  useEffect(() => {
+    if (!expanded) return;
+    closeRef.current?.focus();
+    const escape = (event: KeyboardEvent) => {if (event.key === 'Escape') close();};
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [expanded]);
+
+  const preview = <div className={expanded?'fixed inset-0 z-[90] flex items-center justify-center bg-black/90 p-3 sm:p-6':'relative w-full'} role={expanded?'dialog':undefined} aria-modal={expanded?true:undefined} aria-label={expanded?'Expanded Aetheris Command demo':undefined} onClick={e=>{if(expanded && e.target===e.currentTarget)close();}}>
+      <div className={'relative w-full overflow-hidden rounded-[3px] border border-[#f6efe4]/28 bg-[#050505] flex flex-col '+(expanded?'max-w-[1400px] h-[90dvh]':'h-[380px] sm:h-[460px] lg:h-[510px]')}>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#0d0707] border-b border-[#f6efe4]/16">
+          <span className="font-mono text-[10px] text-[#ff5b52]">● <span className="text-[#cfc7ba]">● ●</span> COMMAND / DEMO</span>
+          {expanded?<button type="button" ref={closeRef} onClick={close} className={control} aria-label="Close expanded demo"><X className="w-3.5 h-3.5"/>Close</button>:<span className="font-tactical text-[10px] tracking-[0.1em] text-[#cfc7ba] uppercase">Interactive preview</span>}
+        </div>
+        <iframe src={DEMO} title="Aetheris Command interactive demo" loading="lazy" allow="fullscreen" referrerPolicy="no-referrer" className="w-full flex-1 min-h-0 border-0 bg-[#060606]" />
+      </div>
+    </div>;
+
+  return <div className="relative w-full ae-glass p-4 sm:p-6 border border-[#f6efe4]/22">
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <p className="font-tactical text-[10.5px] tracking-[0.22em] text-[#ff5b52] uppercase">Connected Forensics Ecosystem</p>
+        <h3 className="font-display font-bold text-lg sm:text-2xl text-[#f6efe4] mt-0.5">Every system visible on one radar.</h3>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" ref={expandRef} onClick={() => setExpanded(true)} className={control} aria-expanded={expanded}><Maximize2 className="w-3.5 h-3.5"/>Expand</button>
+        <a href={DEMO} target="_blank" rel="noopener noreferrer" className={control+' bg-[#c8120d] hover:bg-[#e51911]'}>Open Demo <ExternalLink className="w-3.5 h-3.5"/></a>
+      </div>
     </div>
-    <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 mb-5">
-      <div><div className="font-tactical text-[10.5px] tracking-[0.22em] text-[#ff5b52] uppercase">Connected Forensics Ecosystem</div><h3 className="font-display font-bold text-lg sm:text-2xl text-[#f6efe4] mt-0.5">Every system visible on one radar.</h3></div>
-      <button type="button" onClick={onRequestAccess} className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold bg-[#c8120d] hover:bg-[#e51911] text-white">Request a workspace <ArrowRight className="w-4 h-4"/></button>
-    </div>
-    <div className="relative z-20 grid grid-cols-1 sm:grid-cols-2 gap-px border border-[#f6efe4]/22 bg-[#f6efe4]/15">
-      {capabilities.map(([Icon,label,description])=><div key={label} className="bg-[#0b0808] p-5"><Icon className="w-6 h-6 text-[#ff5b52] mb-3"/><h4 className="font-display font-bold text-base">{label}</h4><p className="text-sm text-[#c9c1b4] mt-2 leading-relaxed">{description}</p></div>)}
-    </div>
-    <p className="relative z-20 mt-4 text-xs text-[#cfc7ba]">Your workspace is configured for your business. No sample accounts or fabricated metrics are displayed.</p>
-    <div className="relative z-20 mt-3 flex flex-wrap gap-4 text-xs"><a className="underline" href="/portal">Existing client sign-in</a><a className="underline" href="mailto:aetheris.technology@outlook.com">Email Aetheris</a></div>
+    <p className="mb-3 text-xs text-[#cfc7ba]">Interactive product demonstration · fictional company and sample figures only. No private company data or real financial results.</p>
+    {expanded ? <><div className="h-[380px] sm:h-[460px] lg:h-[510px]" aria-hidden="true" />{createPortal(preview, document.body)}</> : preview}
+    <p className="mt-3 text-xs text-[#cfc7ba]">If the embedded preview is unavailable, <a href={DEMO} target="_blank" rel="noopener noreferrer" className="underline">open the original demo directly.</a></p>
   </div>;
 }
