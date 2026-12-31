@@ -12,27 +12,27 @@ const DOSSIER_CARDS: DossierCard[] = [
   {
     code: 'AE-01',
     title: 'Golden Report',
-    image: '/assets/aetheris/golden_report_cover_0.webp',
+    image: '/red-release/assets/aetheris/golden_report_cover_0.webp',
   },
   {
     code: 'MP-02',
     title: 'MindPrint',
-    image: '/assets/aetheris/mindprint_opening_screen_1.webp',
+    image: '/red-release/assets/aetheris/mindprint_opening_screen_1.webp',
   },
   {
     code: 'LK-03',
     title: 'Leak Scan',
-    image: '/assets/aetheris/two_minute_leak_scan_0.webp',
+    image: '/red-release/assets/aetheris/two_minute_leak_scan_0.webp',
   },
   {
     code: 'CM-04',
     title: 'Command Ecosystem',
-    image: '/assets/aetheris/aetheris_command_sign_in_0.webp',
+    image: '/red-release/assets/aetheris/aetheris_command_sign_in_0.webp',
   },
   {
     code: 'EP-05',
     title: 'Extraordinary Podcast',
-    image: '/assets/aetheris/youtube_thumbnail_1.webp',
+    image: '/red-release/assets/aetheris/youtube_thumbnail_1.webp',
   },
   {
     code: 'RF-06',

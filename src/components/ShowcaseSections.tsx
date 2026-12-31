@@ -13,7 +13,7 @@ export const BUSINESS_INFO = {
   email: 'aetheris.technology@outlook.com',
   emailHref: 'mailto:aetheris.technology@outlook.com',
   linkedin: 'https://www.linkedin.com/in/thejosephtoney',
-  youtube: 'https://www.youtube.com/@Aetheris.Technology',
+  youtube: 'https://www.youtube.com/@BusinessForensicArchitect',
   location: 'Noblesville, Indiana',
   founder: 'Joseph Toney',
 };
@@ -98,7 +98,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
     {
       code: 'CLN-12',
       key: 'Decides',
-      label: 'Clone profile ready',
+      label: 'Illustrative profile ready',
       status: 'ACTIVE',
       labelX: 73,
       labelY: 64,
@@ -407,15 +407,15 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
           </h2>
 
           <p className="mt-2.5 text-[13px] sm:text-[15px] text-[#e8e0d4] leading-snug">
-            Every word written by or about them since day one. Every emotion and preference read from pictures. One operating equation: <span className="text-[#f6efe4] font-semibold">the closest thing to a clone.</span>
+            Explore evidence-based communication, thinking and decision patterns. An analytical model, not a literal reading of a person’s thoughts or emotions.
           </p>
 
           <div className="mt-3 pl-3 border-l-2 border-[#e81911] space-y-1">
             <p className="font-brand font-semibold text-[12px] sm:text-[13.5px] leading-snug text-[#f6efe4]">
-              What if you could hire the right person the first and last time? What if you could know what your client thinks and needs without talking to them?
+              Use evidence to support more informed decisions. People remain in control.
             </p>
             <p className="font-tactical text-[10.5px] sm:text-[11.5px] tracking-[0.16em] uppercase text-[#ff3a2e]">
-              It&apos;s possible.
+              Explore the live tool.
             </p>
           </div>
 
@@ -490,7 +490,7 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
               <span className="text-left">Every word from day one</span>
               <span className="text-center">Emotion &amp; taste from photos</span>
               <span className="text-center">Complete operating equation</span>
-              <span className="text-right">Closest thing to a clone</span>
+              <span className="text-right">Interpretive profile</span>
             </div>
           </div>
         </div>
@@ -620,7 +620,7 @@ export const LeakScanSection: React.FC = () => {
         className="relative lg:col-span-8 h-[460px] sm:h-[580px] lg:h-[820px] overflow-hidden bg-black cursor-crosshair select-none"
       >
         <img
-          src="/assets/aetheris/two_minute_leak_scan_0.webp"
+          src="/red-release/assets/aetheris/two_minute_leak_scan_0.webp"
           alt="Monochrome city buildings at night representing operational leak points"
           className="absolute inset-0 w-full h-full object-cover scale-[1.08]"
           style={{
@@ -727,11 +727,12 @@ export const LeakScanSection: React.FC = () => {
             disabled={busy}
             className="w-full py-3.5 bg-[#c8120d] hover:bg-[#e51911] disabled:opacity-65 text-white font-semibold text-base rounded-[3px] transition-colors"
           >
-            {busy ? 'Scanning...' : 'Run the scan'}
+            {busy ? 'Playing demo...' : 'Replay scan demo'}
           </button>
           <p className="mt-3 text-xs text-[#cfc7ba]">
             Sample findings. Not a real company.
           </p>
+          <a href="/?design=classic#speed" className="mt-3 block underline text-white">Run the actual free scan →</a>
         </div>
       </div>
     </section>
@@ -815,7 +816,7 @@ export const CommandSection: React.FC = () => {
       className="relative w-full h-[640px] sm:h-[720px] lg:h-[820px] overflow-hidden bg-[#060606] text-[#f6efe4] border-t border-[#f6efe4]/15 cursor-crosshair select-none"
     >
       <img
-        src="/assets/aetheris/aetheris_command_sign_in_0.webp"
+        src="/red-release/assets/aetheris/aetheris_command_sign_in_0.webp"
         alt="Dark server corridor representing Aetheris Command unified monitoring"
         className="absolute inset-0 w-full h-full object-cover object-center scale-[1.08]"
         style={{
@@ -878,58 +879,12 @@ export const CommandSection: React.FC = () => {
             Every system.
           </h2>
 
-        {sent ? (
-          <div className="mt-7 p-5 border border-[#f6efe4]/45 bg-[#060606]/90 ae-glitch-field">
-            <div className="font-mono text-xs text-[#e81911] tracking-[0.16em] uppercase mb-1">
-              Sign-in Link Preview
-            </div>
-            <p className="text-sm text-[#f6efe4] leading-relaxed">
-              In the live Command workspace, a one-time sign-in link would be emailed to{' '}
-              <span className="font-mono">{email}</span>.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSent(false);
-                setEmail('');
-                setGlitchKey((k) => k + 1);
-              }}
-              className="mt-3 text-xs font-mono underline underline-offset-4 text-[#cfc7ba] hover:text-white"
-            >
-              Use another email
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-7 space-y-4 max-w-[360px]">
-            <label
-              className={`block ${glitchKey > 0 ? 'ae-glitch-field' : ''}`}
-              style={{ animationDelay: '90ms' }}
-            >
-              <span className="block text-sm font-medium text-[#f6efe4] mb-2">Work email</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="w-full px-4 py-3 bg-[#060606]/85 border border-[#f6efe4]/75 rounded-[3px] text-[#f6efe4] placeholder:text-[#8f877b] text-sm focus:border-[#e81911] focus:outline-none"
-              />
-            </label>
-            {error && <p className="text-xs font-mono text-[#ff5b52]">{error}</p>}
-            <button
-              type="submit"
-              style={{ animationDelay: '180ms' }}
-              className={`${glitchKey > 0 ? 'ae-glitch-field' : ''} w-full py-3.5 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm sm:text-[15px] rounded-[3px] transition-colors`}
-            >
-              Send my sign-in link
-            </button>
-          </form>
-        )}
-
+        <a href="/portal" className="mt-7 block max-w-[360px] text-center px-4 py-3.5 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold rounded-[3px]">Open secure Client Portal →</a>
         <p className="mt-4 text-xs sm:text-[13px] text-[#e8e0d4] leading-relaxed max-w-[360px]">
           A custom tailored company ecosystem connecting every department, every person, and every system to show cause and effect as a whole. Setting goals and outcomes with live ROI tracking has never been easier.
         </p>
         <p className="mt-2.5 text-[11px] font-tactical tracking-[0.06em] text-[#cfc7ba]/80 max-w-[360px]">
-          Leak Watch / Command enterprise tier: $5,000/mo.
+          Contact Aetheris for Command workspace scope.
         </p>
         </div>
       </div>
@@ -1066,7 +1021,7 @@ export const WhySection: React.FC = () => {
           }}
         >
           <img
-            src="/assets/aetheris/youtube_thumbnail_1.webp"
+            src="/red-release/assets/aetheris/youtube_thumbnail_1.webp"
             alt="High-contrast studio condenser microphone in monochrome lighting"
             className="w-full h-full object-cover object-left"
           />
@@ -1120,14 +1075,14 @@ export const WhySection: React.FC = () => {
               rel="noreferrer"
               className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-[#f6efe4] border-b border-[#f6efe4]/70 pb-0.5 hover:border-white"
             >
-              @Aetheris.Technology
+              @BusinessForensicArchitect
               <ArrowRightIcon className="w-3.5 h-2.5" />
             </a>
           </div>
         </div>
       </div>
 
-      {/* Scrolling videos strip from the real @Aetheris.Technology channel */}
+      {/* Scrolling videos strip from the real @BusinessForensicArchitect channel */}
       <div className="w-full bg-[#090808] border-t border-[#f6efe4]/16 py-10 sm:py-12 overflow-hidden">
         <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -1135,7 +1090,7 @@ export const WhySection: React.FC = () => {
               Latest from YouTube
             </span>
             <span className="text-sm text-[#cfc7ba]">
-              Click any video to watch directly from @Aetheris.Technology
+              Click any video to watch directly from @BusinessForensicArchitect
             </span>
           </div>
 
@@ -1197,7 +1152,7 @@ export const WhySection: React.FC = () => {
                     {video.title}
                   </p>
                   <span className="font-mono text-[10.5px] tracking-[0.12em] text-[#b5ada0] uppercase">
-                    @Aetheris.Technology
+                    @BusinessForensicArchitect
                   </span>
                 </div>
               </button>
@@ -1221,7 +1176,7 @@ export const WhySection: React.FC = () => {
             <div className="flex items-center justify-between gap-4 px-5 py-3.5 border-b border-[#f6efe4]/16">
               <div className="min-w-0">
                 <div className="font-mono text-[10px] tracking-[0.18em] text-[#e81911] uppercase">
-                  The Extraordinary Podcast · @Aetheris.Technology
+                  The Extraordinary Podcast · @BusinessForensicArchitect
                 </div>
                 <h3 className="text-sm sm:text-base font-semibold text-[#f6efe4] truncate mt-0.5">
                   {activeVideo.title}
@@ -1302,14 +1257,14 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
       price: '$1,200',
       term: '90-minute session',
       desc: 'Investigator-led review of workflow bottlenecks, margin leaks, time waste, and operational handoff breaks.',
-      focus: 'AI Business Audit ($1,200)',
+      focus: 'AI Business Audit', href: '/margin-leak-audit',
     },
     {
       name: 'AI Setup Audit',
       price: '$1,200',
       term: '90-minute session',
       desc: 'Forensic audit of your current AI tools, configuration hygiene, prompts, privacy rules, and team governance.',
-      focus: 'AI Setup Audit ($1,200)',
+      focus: 'AI Setup Audit', href: '/ai-setup-audit',
     },
     {
       name: 'Combined AI Audit',
@@ -1317,28 +1272,28 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
       term: 'Two 90-min sessions · Save $400',
       featured: true,
       desc: 'Bundles both audits with a full resource pack targeted within 60 minutes: recordings, transcripts, executive summary, time and money leak estimates, prompts, templates, and a 30/60/90-day action plan.',
-      focus: 'Combined AI Audit ($2,000)',
+      focus: 'Combined AI Audit', href: '/combined-ai-audit',
     },
     {
       name: 'Leak Watch / Command',
-      price: '$5,000',
-      term: 'Per month',
+      price: 'Custom',
+      term: 'Contact for scope',
       desc: 'Company-wide profit monitoring checking jobs, invoices, purchases, and payments on schedule with custom rules and recurring leadership reports.',
-      focus: 'Leak Watch / Command ($5,000/mo)',
+      focus: 'Aetheris Command', href: '/portal',
     },
     {
       name: 'One-on-One AI Training',
       price: 'Custom',
       term: 'Owner / executive track',
       desc: 'Hands-on working sessions building custom prompt workflows, operating instructions, and repeatable handoffs.',
-      focus: 'One-on-One AI Training',
+      focus: 'One-on-One AI Training', href: '/founder-training',
     },
     {
       name: 'Enterprise Team Training & Advisory',
       price: 'Custom',
       term: 'Workshops & monthly roadmap',
       desc: 'Role-based workshops teaching internal teams safe, effective AI workflows paired with ongoing monthly strategic advisory.',
-      focus: 'Enterprise AI Team Training',
+      focus: 'Enterprise AI Team Training', href: '/enterprise-training',
     },
   ];
 
@@ -1355,7 +1310,7 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
               Aetheris Technology · {BUSINESS_INFO.location}
             </div>
             <div className="mb-4 pl-3 border-l-2 border-[#e81911] font-brand font-semibold text-xs sm:text-sm tracking-[0.08em] uppercase text-[#f6efe4]">
-              The <span className="text-[#ff3a2e] font-bold">FIRST</span> in Human to Super Intelligence Forensics.
+              Human to Super Intelligence Forensics.
             </div>
             <h2
               className="font-display font-bold leading-[1.03] tracking-[-0.02em] text-[#f6efe4]"
@@ -1387,7 +1342,7 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
               </div>
             </div>
             <p className="text-sm text-[#a8a094] leading-relaxed">
-              U.S. Marine Corps veteran, IBM AI-certified professional, and operator who built and exited two contracting companies, completing over 1,000 forensic reports across commercial businesses.
+              U.S. Marine Corps veteran, IBM AI-certified professional, and operator who built and exited two contracting companies, applying operational experience to forensic business analysis.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 font-mono text-xs">
@@ -1425,34 +1380,39 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
                 rel="noreferrer"
                 className="text-[#f6efe4] hover:text-[#ff5b52] underline underline-offset-4 transition-colors"
               >
-                YouTube @Aetheris.Technology ↗
+                YouTube @BusinessForensicArchitect ↗
               </a>
             </div>
           </div>
         </div>
 
+        <nav className="flex flex-wrap gap-4 text-sm text-white" aria-label="Live tools">
+          <a href="/?design=classic#speed" className="underline">Run actual free scan →</a>
+          <a href="/sample-audit" className="underline">View actual audit →</a>
+          <a href="/podcast" className="underline">Apply to be a podcast guest →</a>
+          <a href="https://forensicai.technology" className="underline">Open Mindprint →</a>
+          <a href="https://aetheriscommand.lovable.app/command" className="underline">Open Command →</a>
+        </nav>
         {/* Connected Forensics Ecosystem Radar */}
         <AetherisRadar onOpenModal={onOpenModal} />
 
-        {/* The Money Leak Check: Found / Chosen / Delivered / Back */}
+        {/* Business Forensics: Found / Chosen / Delivered / Back */}
         <div id="reports">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <div className="font-mono text-[11px] tracking-[0.2em] text-[#e81911] uppercase mb-2">
-                The Money Leak Check
+                Business Forensics
               </div>
               <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#f6efe4]">
                 Four checkpoints where profit escapes.
               </h3>
             </div>
-            <button
-              type="button"
-              onClick={() => onOpenModal({ kind: 'golden-report', section: 'System Audit' })}
+            <a href="/sample-audit"
               className="self-start sm:self-auto inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-[#f6efe4] border-b border-[#e81911] pb-1 hover:text-[#ff5b52] transition-colors"
             >
-              Preview Golden Report
+              Read a sample audit
               <ArrowRightIcon className="w-3.5 h-2.5" />
-            </button>
+            </a>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-[#f6efe4]/20">
@@ -1506,18 +1466,16 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
                   <p className="text-sm text-[#cfc7ba] leading-relaxed mb-6">{item.desc}</p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onOpenModal({ kind: 'review', focus: item.focus })}
+                <a href={item.href}
                   className={`inline-flex items-center justify-between w-full px-4 py-2.5 text-sm font-semibold border transition-colors ${
                     item.featured
                       ? 'bg-[#c8120d] border-[#c8120d] hover:bg-[#e51911] text-white'
                       : 'border-[#f6efe4]/30 hover:border-[#e81911] hover:bg-[#c8120d]/15 text-[#f6efe4]'
                   }`}
                 >
-                  <span>Request Scope</span>
+                  <span>View service</span>
                   <ArrowRightIcon className="w-4 h-3" />
-                </button>
+                </a>
               </div>
             ))}
           </div>
@@ -1558,7 +1516,7 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
               <div className="flex items-center gap-3.5 mb-5">
                 <AetherisSeal className="w-11 h-11" />
                 <span className="font-tactical text-[11px] tracking-[0.22em] text-[#ff5b52] uppercase">
-                  The Aetheris Guarantee
+                  The Aetheris Approach
                 </span>
               </div>
 
@@ -1566,11 +1524,11 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
                 className="font-display font-bold leading-[1.08] tracking-[-0.02em] text-[#f6efe4]"
                 style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.75rem)' }}
               >
-                We give you the clients, employees, and tools you&apos;ve always wanted without the price tag or complexity.
+                Find the exposure, understand the evidence, and choose what to fix first.
               </h3>
 
               <p className="mt-4 pl-3.5 border-l-2 border-[#e81911] font-brand font-semibold text-base sm:text-lg tracking-[0.04em] uppercase text-[#f6efe4]">
-                Be the <span className="text-[#ff3a2e] font-bold">FIRST</span> in your industry to use methodologies that are bleeding edge.
+                Make evidence-based decisions about your business systems.
               </p>
             </div>
 
@@ -1584,7 +1542,7 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
                 <ArrowRightIcon className="w-4 h-3" />
               </button>
               <a
-                href="#leaks"
+                href="/?design=classic#speed"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-tactical text-xs uppercase tracking-[0.14em] transition-colors"
               >
                 Run 2-Min Leak Scan

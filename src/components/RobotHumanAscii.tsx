@@ -1,56 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRightIcon } from './Icons';
 
-const ASCII_VIDEO_SRC =
-  'https://assets.21st.dev/ascii-recipes/videos/user_3JJSuFU9CSbl5VeOKE63isvGVXQ/022d4ddb-851b-42d1-8cd2-54d42fc7c2e7.mp4';
-const ASCII_POSTER_SRC =
-  'https://assets.21st.dev/ascii-recipes/thumbnails/user_3JJSuFU9CSbl5VeOKE63isvGVXQ/baaf7425-6723-47c2-abdc-0997341b761f.webp';
-
 export function AsciiArt({ className }: { className?: string }) {
-  const [reduced, setReduced] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduced(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  if (reduced) {
-    return (
-      <img
-        src={ASCII_POSTER_SRC}
-        alt="Robot and Human animated ASCII art"
-        className={className}
-        style={{
-          display: 'block',
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-        }}
-      />
-    );
-  }
-
-  return (
-    <video
-      className={className}
-      src={ASCII_VIDEO_SRC}
-      poster={ASCII_POSTER_SRC}
-      autoPlay
-      loop
-      muted
-      playsInline
-      aria-label="Robot and Human animated ASCII art"
-      style={{
-        display: 'block',
-        width: '100%',
-        height: '100%',
-        objectFit: 'cover',
-      }}
-    />
-  );
+  return <img src="/red-release/assets/aetheris/mindprint_opening_screen_1.webp" alt="Aetheris intelligence visualization" className={className} style={{display:'block',width:'100%',height:'100%',objectFit:'cover'}} />;
 }
 
 interface RobotHumanSectionProps {

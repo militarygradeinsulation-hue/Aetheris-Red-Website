@@ -12,7 +12,7 @@ import {
   GrowIcon,
   WatchIcon,
 } from './components/Icons';
-import { ModalHost, WelcomeCtaModal, type ModalType } from './components/InteractiveModals';
+import { ModalHost, type ModalType } from './components/InteractiveModals';
 import { CrosshairScopeCursor } from './components/CrosshairScopeCursor';
 import { ScannerCardStream } from './components/ScannerCardStream';
 import { RobotHumanSection } from './components/RobotHumanAscii';
@@ -124,29 +124,9 @@ export default function App() {
   const heroPx = useParallax(hostRef);
 
   const [modal, setModal] = useState<ModalType>(null);
-  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('Home');
-
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem('aetheris_cta_seen')) return;
-    } catch {
-      // Ignore storage access errors in restricted frames
-    }
-    const timer = window.setTimeout(() => setWelcomeOpen(true), 600);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const closeWelcome = () => {
-    setWelcomeOpen(false);
-    try {
-      sessionStorage.setItem('aetheris_cta_seen', '1');
-    } catch {
-      // Ignore storage access errors
-    }
-  };
 
   const [coords, setCoords] = useState({
     x: '0487',
@@ -351,6 +331,7 @@ export default function App() {
             </a>
           </nav>
 
+          <a href="/portal" className="text-sm font-semibold text-white whitespace-nowrap hover:text-[#ff5b52]">Client Portal</a>
           <button
             type="button"
             onClick={() => setModal({ kind: 'review' })}
@@ -374,7 +355,7 @@ export default function App() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed top-[62px] inset-x-0 z-30 bg-[#0b0a0a] border-b border-[#f6efe4]/22 p-5 flex flex-col gap-3">
+        <div className="lg:hidden fixed overflow-y-auto max-h-[calc(100dvh-62px)] top-[62px] inset-x-0 z-30 bg-[#0b0a0a] border-b border-[#f6efe4]/22 p-5 flex flex-col gap-3">
           {[
             { label: 'Home', id: 'home' },
             { label: 'MindPrint', id: 'mindprint' },
@@ -393,6 +374,7 @@ export default function App() {
               {item.label}
             </button>
           ))}
+          <a href="/portal" className="text-left py-2 border-b border-[#f6efe4]/10 font-mono text-sm text-white">Client Portal</a>
           <button
             type="button"
             onClick={() => {
@@ -602,7 +584,7 @@ export default function App() {
             </h1>
 
             <div className="mt-4 pl-3.5 border-l-2 border-[#e81911] font-brand font-semibold text-[13px] sm:text-[14.5px] tracking-[0.06em] uppercase text-[#f6efe4]">
-              The <span className="text-[#ff3a2e] font-bold">FIRST</span> in Human to Super Intelligence Forensics.
+              The Human to Super Intelligence Forensics.
             </div>
 
             <p className="mt-3.5 text-[14.5px] sm:text-[16px] text-[#e8e0d4] leading-[1.45] max-w-[430px]">
@@ -619,6 +601,7 @@ export default function App() {
                 <span>Request a Forensic Review</span>
                 <ArrowRightIcon className="w-4 h-3" />
               </button>
+              <a href="/?design=classic#speed" className="inline-flex mt-3 sm:ml-3 sm:mt-0 px-4 py-3 text-white underline font-semibold">Free leak scan →</a>
             </div>
           </div>
 
@@ -653,6 +636,8 @@ export default function App() {
           <DottedEmblem className="hidden lg:flex absolute left-[76px] bottom-[34px] z-30 w-[82px] h-[82px]" />
           <DottedEmblem className="hidden lg:flex absolute right-[76px] bottom-[34px] z-30 w-[82px] h-[82px]" />
 
+          <div className="relative z-30 lg:hidden text-center font-display font-bold text-4xl tracking-widest mt-8">AETHERIS<div className="text-xs tracking-[.5em] mt-1">TECHNOLOGY</div></div>
+
           {/* Bottom 4-Column Service Directory inside Crimson 8-bit Flame Zone (natural stack on mobile, absolute on lg+) */}
           <div className="ae-glass-red relative lg:absolute mt-6 lg:mt-0 lg:bottom-[26px] mx-5 sm:mx-10 lg:mx-0 lg:inset-x-[186px] z-30 px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-5 gap-x-6 lg:gap-x-0">
             {DIRECTORY.map((col, idx) => (
@@ -679,11 +664,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (item.sectionId) {
-                            scrollToSection(item.sectionId);
-                          } else {
-                            setModal(item.action);
-                          }
+                          setModal(item.action);
                         }}
                         className="font-mono text-[11px] sm:text-[12.5px] text-[#f6efe4]/92 hover:text-white hover:underline underline-offset-4 text-left leading-[1.45] cursor-pointer"
                       >
@@ -740,29 +721,18 @@ export default function App() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => setModal({ kind: 'concept' })}
-            className="px-3.5 py-1 bg-[#7e0b09]/55 hover:bg-[#c8120d] border border-[#e81911] font-mono text-[10.5px] font-semibold tracking-[0.14em] text-[#f6efe4] uppercase transition-colors whitespace-nowrap"
-          >
-            CONCEPT / NOT LIVE
-          </button>
-          <span className="font-mono text-[10px] tracking-[0.16em] text-[#cfc7ba]/85 uppercase whitespace-nowrap">
-            VISUAL DESIGN MOCKUP FOR AETHERIS TECHNOLOGY
-          </span>
-        </div>
+        <nav aria-label="Resources" className="flex flex-wrap items-center justify-center gap-4 font-mono text-xs">
+          {[
+            ['Client portal','/portal'], ['Free leak scan','/?design=classic#speed'],
+            ['Audit & pricing','/margin-leak-audit'], ['Sample audit','/sample-audit'],
+            ['Calculator','/calculator'], ['Owner Score','/owner-score'],
+            ['Leak Ledger','/leak-ledger'], ['Data security','/security'], ['Our work','/work'],
+            ['Learn','/learn'], ['Industries','/industries'], ['Podcast guest','/podcast'],
+            ['AI Setup Audit','/ai-setup-audit'], ['Combined AI Audit','/combined-ai-audit'],
+            ['Enterprise training','/enterprise-training'], ['Traditional view','/?design=classic'],
+          ].map(([label,href]) => <a key={href} href={href} className="hover:text-[#ff5b52] underline-offset-4 hover:underline">{label}</a>)}
+        </nav>
       </footer>
-
-      {/* Auto-opening Guarantee / CTA Popup on First Visit */}
-      <WelcomeCtaModal
-        open={welcomeOpen}
-        onClose={closeWelcome}
-        onClaim={() => {
-          closeWelcome();
-          setModal({ kind: 'review', focus: 'General Forensic Review' });
-        }}
-      />
 
       {/* Interactive Modal Experiences */}
       <ModalHost modal={modal} onClose={() => setModal(null)} onOpenModal={setModal} />
