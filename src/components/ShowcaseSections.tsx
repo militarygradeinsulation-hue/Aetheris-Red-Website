@@ -1316,6 +1316,56 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
             </p>
           </div>
         </div>
+        {/* Overall Guarantee & Closing CTA */}
+        <div
+          id="guarantee"
+          className="relative ae-glass-red p-8 sm:p-12 lg:p-14 border border-[#e81911]/55 overflow-hidden"
+        >
+          {/* Corner registration ticks */}
+          <div className="pointer-events-none absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#e81911]" />
+          <div className="pointer-events-none absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#f6efe4]/75" />
+          <div className="pointer-events-none absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#f6efe4]/75" />
+          <div className="pointer-events-none absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#e81911]" />
+
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div className="max-w-3xl">
+              <div className="flex items-center gap-3.5 mb-5">
+                <AetherisSeal className="w-11 h-11" />
+                <span className="font-tactical text-[11px] tracking-[0.22em] text-[#ff5b52] uppercase">
+                  The Aetheris Guarantee
+                </span>
+              </div>
+
+              <h3
+                className="font-display font-bold leading-[1.08] tracking-[-0.02em] text-[#f6efe4]"
+                style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.75rem)' }}
+              >
+                We give you the clients, employees, and tools you&apos;ve always wanted without the price tag or complexity.
+              </h3>
+
+              <p className="mt-4 pl-3.5 border-l-2 border-[#e81911] font-brand font-semibold text-base sm:text-lg tracking-[0.04em] uppercase text-[#f6efe4]">
+                Be the <span className="text-[#ff3a2e] font-bold">FIRST</span> in your industry to use methodologies that are bleeding edge.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:w-[270px]">
+              <button
+                type="button"
+                onClick={() => onOpenModal({ kind: 'review', focus: 'General Forensic Review' })}
+                className="ae-glass-button inline-flex items-center justify-center gap-3 px-6 py-4 text-white font-brand font-semibold text-sm uppercase tracking-[0.08em] rounded-[2px] border border-[#ff6b61]/40 transition-colors"
+              >
+                <span>Claim Your Advantage</span>
+                <ArrowRightIcon className="w-4 h-3" />
+              </button>
+              <a
+                href="#leaks"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-tactical text-xs uppercase tracking-[0.14em] transition-colors"
+              >
+                Run 2-Min Leak Scan
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );
