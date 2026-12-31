@@ -39,19 +39,41 @@ export const credentials: Credential[] = [
   { issuer: 'United States Marine Corps', title: 'Military Service · Retired', kind: 'service' },
 ];
 
-const kinds = {
-  degree: 'Degree', credential: 'Credential', training: 'Training', recognition: 'Recognition', service: 'Service'
+// Native brand artwork when available; otherwise a compact custom issuer tile.
+const marks = import.meta.glob('../assets/credentials/*.{svg,png}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const issuerMark: Record<string, { key: string; initials: string }> = {
+  'Liberty University': {key:'liberty',initials:'LU'},
+  'Anderson University': {key:'anderson',initials:'AU'},
+  'IBM': {key:'ibm',initials:'IBM'},
+  'Harvard University': {key:'harvard',initials:'HU'},
+  'Google': {key:'google',initials:'G'},
+  'HubSpot Academy': {key:'hubspot',initials:'HS'},
+  'Semrush': {key:'semrush',initials:'S'},
+  'Content Marketing Institute': {key:'cmi',initials:'CMI'},
+  'edX': {key:'edx',initials:'edX'},
+  'Lovable': {key:'lovable',initials:'L'},
+  'CITI Program': {key:'citi',initials:'CITI'},
+  'Analytics Vidhya': {key:'analytics-vidhya',initials:'AV'},
+  'Google Digital Academy · Skillshop': {key:'google',initials:'G'},
+  'Gamma': {key:'gamma',initials:'Γ'},
+  'Aetheris Technology': {key:'aetheris',initials:'AE'},
+  'NASM': {key:'nasm',initials:'NASM'},
+  'United States Marine Corps': {key:'usmc',initials:'USMC'},
 };
-
 function CredentialCard({ entry }: { entry: Credential }) {
+  const brand=issuerMark[entry.issuer];
+  const key=entry.title === 'Analytics Individual Qualification' ? 'googleanalytics' : brand?.key;
+  const mark = marks['../assets/credentials/'+key+'.svg'] || marks['../assets/credentials/'+key+'.png'];
   const Icon = entry.kind === 'degree' ? GraduationCap : entry.kind === 'service' ? ShieldCheck : Award;
   return (
     <li className="ae-credential-card">
-      <Icon aria-hidden="true" className="ae-credential-icon" strokeWidth={1.5} />
+      <span className="ae-credential-thumb" aria-hidden="true">
+        {mark ? <img src={mark} alt="" width={26} height={26} decoding="async" /> :
+          <><Icon strokeWidth={1.6} className="ae-credential-tile-icon" /><span>{brand?.initials ?? entry.issuer.slice(0,3)}</span></>}
+      </span>
       <div className="ae-credential-copy">
         <div className="ae-credential-issuer">{entry.issuer}</div>
         <div className="ae-credential-title">{entry.title}</div>
-        <div className="ae-credential-kind">{kinds[entry.kind]}</div>
       </div>
     </li>
   );
@@ -59,35 +81,27 @@ function CredentialCard({ entry }: { entry: Credential }) {
 
 export function CredentialMarquee() {
   const [paused, setPaused] = useState(false);
-  const rows = [credentials.filter((_, i) => i % 2 === 0), credentials.filter((_, i) => i % 2 === 1)];
   return (
     <section id="methodology-credentials" className="ae-credentials" aria-labelledby="methodology-credentials-heading">
       <div className="ae-credentials-header">
-        <div>
-          <div className="ae-credentials-kicker">Founder’s education & experience</div>
-          <h2 id="methodology-credentials-heading">Methodology Backed By:</h2>
-        </div>
+        <h2 id="methodology-credentials-heading">Methodology Backed By:</h2>
         <button type="button" className="ae-credentials-pause" aria-pressed={paused}
           onClick={() => setPaused(value => !value)}>
           {paused ? 'Resume scroll' : 'Pause scroll'}
         </button>
       </div>
       <div className={'ae-credentials-rows' + (paused ? ' is-paused' : '')}>
-        {rows.map((row, index) => (
-          <div className="ae-credential-window" key={index}>
-            <div className={'ae-credential-track' + (index === 1 ? ' is-reverse' : '')}>
-              {[0, 1].map(copy => (
-                <ul className="ae-credential-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>
-                  {row.map(entry => <CredentialCard key={entry.issuer + entry.title} entry={entry} />)}
-                </ul>
-              ))}
-            </div>
+        <div className="ae-credential-window">
+          <div className="ae-credential-track">
+            {[0, 1].map(copy => (
+              <ul className="ae-credential-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>
+                {credentials.map(entry => <CredentialCard key={entry.issuer + entry.title} entry={entry} />)}
+              </ul>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
-      <p className="ae-credentials-note">
-        Joseph Toney’s degrees, credentials, training, recognition and military service. Listed organizations are not represented as endorsing Aetheris or its methodology.
-      </p>
+      <p className="ae-credentials-note">Founder’s education, credentials, training, recognition and service. Issuer marks do not imply endorsement.</p>
     </section>
   );
 }
