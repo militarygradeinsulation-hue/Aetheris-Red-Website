@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import heroRefineryImg from './assets/images/hero_refinery_night_1798685141088.jpg';
 import { createDissolveEngine } from './lib/aeDissolve';
-import { useParallax } from './lib/useParallax';
+import { useDepthLayers } from './lib/useDepthLayers';
 import {
   AetherisSeal,
   ArrowRightIcon,
@@ -12,9 +12,8 @@ import {
   GrowIcon,
   WatchIcon,
 } from './components/Icons';
-import { ModalHost, type ModalType } from './components/InteractiveModals';
+import { ModalHost, WelcomeCtaModal, type ModalType } from './components/InteractiveModals';
 import { CrosshairScopeCursor } from './components/CrosshairScopeCursor';
-import { ScannerCardStream } from './components/ScannerCardStream';
 import { RobotHumanSection } from './components/RobotHumanAscii';
 import {
   BusinessForensicsSection,
@@ -121,9 +120,12 @@ export default function App() {
   const fieldRef = useRef<HTMLCanvasElement>(null);
   const wordRef = useRef<HTMLCanvasElement>(null);
   const marksRef = useRef<HTMLCanvasElement>(null);
-  const heroPx = useParallax(hostRef);
+  useDepthLayers(hostRef);
 
   const [modal, setModal] = useState<ModalType>(null);
+  const [welcomeOpen,setWelcomeOpen]=useState(false);
+  useEffect(()=>{try{if(sessionStorage.getItem('aetheris_cta_seen'))return;}catch{} const timer=window.setTimeout(()=>setWelcomeOpen(true),600);return()=>clearTimeout(timer);},[]);
+  const closeWelcome=()=>{setWelcomeOpen(false);try{sessionStorage.setItem('aetheris_cta_seen','1');}catch{}};
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('Home');
@@ -402,9 +404,7 @@ export default function App() {
               alt="High-contrast black and white industrial refinery at night"
               draggable={false}
               className="w-full h-full object-cover object-[center_42%] contrast-110 brightness-95"
-              style={{
-                transform: `translate3d(${heroPx.mx * -16}px, ${heroPx.scroll * -32 + heroPx.my * -10}px, 0) scale(1.1)`,
-              }}
+              data-depth-layer data-speed-x=".03" data-speed-y=".038" data-speed-z=".04" data-rotation=".025" data-scale="1.14" style={{transform:'scale(1.14)'}}
             />
             {/* Dark left vignette so headline has crisp readability */}
             <div
@@ -437,9 +437,7 @@ export default function App() {
             fill="none"
             preserveAspectRatio="none"
             aria-hidden="true"
-            style={{
-              transform: `translate3d(${heroPx.mx * 10}px, ${heroPx.scroll * 14 + heroPx.my * 6}px, 0)`,
-            }}
+            data-depth-layer data-speed-x=".055" data-speed-y=".03" data-speed-z=".14" data-rotation=".045"
           >
             {/* Inner framing rule */}
             <path
@@ -565,9 +563,7 @@ export default function App() {
           {/* Upper-Left Hero Headline Block (floating depth plane) */}
           <div
             className="relative z-30 px-7 sm:px-14 xl:pl-[112px] xl:pr-4 pt-10 sm:pt-12 xl:pt-[48px] max-w-[760px] xl:max-w-[54%]"
-            style={{
-              transform: `translate3d(${heroPx.mx * 8}px, ${heroPx.my * 5}px, 24px)`,
-            }}
+            data-depth-layer data-speed-x=".04" data-speed-y=".028" data-speed-z=".28" data-rotation=".08"
           >
             <div className="font-tactical text-[10.5px] sm:text-[11.5px] tracking-[0.2em] text-[#dfd7ca] uppercase mb-3">
               BUSINESS INTELLIGENCE <span className="text-[#e81911] mx-1.5">//</span> DIGITAL
@@ -608,9 +604,7 @@ export default function App() {
           {/* Upper-Right 4-Pillar Process Strip (smoked-glass panel) */}
           <div
             className="relative xl:absolute xl:right-[62px] xl:top-[44px] z-30 mt-8 xl:mt-0 mx-6 sm:mx-12 xl:mx-0 ae-glass p-3 sm:py-4 sm:px-2 grid grid-cols-2 sm:grid-cols-4 gap-y-5 xl:gap-y-0"
-            style={{
-              transform: `translate3d(${heroPx.mx * 11}px, ${heroPx.my * 6}px, 28px)`,
-            }}
+            data-depth-layer data-speed-x=".048" data-speed-y=".032" data-speed-z=".34" data-rotation=".11"
           >
             {PILLARS.map(({ key, desc, Icon }, idx) => (
               <button
@@ -639,7 +633,7 @@ export default function App() {
           <div className="relative z-30 xl:hidden text-center font-display font-bold text-4xl tracking-widest mt-8">AETHERIS<div className="text-xs tracking-[.5em] mt-1">TECHNOLOGY</div></div>
 
           {/* Bottom 4-Column Service Directory inside Crimson 8-bit Flame Zone (natural stack on mobile, absolute on lg+) */}
-          <div className="ae-glass-red relative xl:absolute mt-6 xl:mt-0 xl:bottom-[26px] mx-5 sm:mx-10 xl:mx-0 xl:inset-x-[186px] z-30 px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-y-5 gap-x-6 xl:gap-x-0">
+          <div data-depth-layer data-speed-x=".022" data-speed-y=".015" data-speed-z=".16" data-rotation=".04" className="ae-glass-red relative xl:absolute mt-6 xl:mt-0 xl:bottom-[26px] mx-5 sm:mx-10 xl:mx-0 xl:inset-x-[186px] z-30 px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-y-5 gap-x-6 xl:gap-x-0">
             {DIRECTORY.map((col, idx) => (
               <nav
                 key={col.title}
@@ -690,11 +684,8 @@ export default function App() {
         {/* ================= SCREEN 5: WHY? PODCAST / INTERVIEWS ================= */}
         <WhySection />
 
-        {/* ================= FORENSIC DOSSIER SCANNER STREAM ================= */}
-        <ScannerCardStream />
-
         {/* ================= HUMAN + SUPER INTELLIGENCE ASCII BRIDGE ================= */}
-        <RobotHumanSection onRequestReview={() => setModal({ kind: 'review' })} />
+        <RobotHumanSection onRequestReview={() => setModal({ kind: 'review' })} onPreviewGoldenReport={() => setModal({kind:'golden-report',section:'System Audit'})} />
 
         {/* ================= SECTION 6: REAL BUSINESSFORENSICS.TECH CONTENT & PRICING ================= */}
         <BusinessForensicsSection onOpenModal={setModal} />
@@ -734,6 +725,7 @@ export default function App() {
         </nav>
       </footer>
 
+      <WelcomeCtaModal open={welcomeOpen} onClose={closeWelcome} onClaim={()=>{closeWelcome();setModal({kind:'review',focus:'General Forensic Review'});}} />
       {/* Interactive Modal Experiences */}
       <ModalHost modal={modal} onClose={() => setModal(null)} onOpenModal={setModal} />
 

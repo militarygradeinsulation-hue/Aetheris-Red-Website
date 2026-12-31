@@ -1019,7 +1019,7 @@ export const WelcomeCtaModal: React.FC<WelcomeCtaModalProps> = ({ open, onClose,
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="The Aetheris Guarantee"
+      aria-label="The Aetheris Approach"
     >
       <div className="relative w-full max-w-2xl max-h-[92svh] overflow-y-auto ae-glass-red ae-glitch-enter p-6 sm:p-10 border border-[#e81911]/60 shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
         {/* Corner ticks */}
@@ -1041,7 +1041,7 @@ export const WelcomeCtaModal: React.FC<WelcomeCtaModalProps> = ({ open, onClose,
           <AetherisSeal className="w-12 h-12 sm:w-14 sm:h-14" />
           <div className="flex flex-col leading-tight">
             <span className="font-tactical text-[10.5px] sm:text-[11px] tracking-[0.22em] text-[#ff5b52] uppercase">
-              The Aetheris Guarantee
+              The Aetheris Approach
             </span>
             <span className="font-brand text-xs tracking-[0.1em] uppercase text-[#e8e0d4] mt-0.5">
               The <span className="text-[#ff3a2e] font-bold">FIRST</span> in Human to Super Intelligence Forensics.
@@ -1053,14 +1053,14 @@ export const WelcomeCtaModal: React.FC<WelcomeCtaModalProps> = ({ open, onClose,
           className="font-display font-bold leading-[1.06] tracking-[-0.02em] text-[#f6efe4] ae-glitch-field"
           style={{ fontSize: 'clamp(1.6rem, 3.8vw, 2.5rem)', animationDelay: '130ms' }}
         >
-          We give you the clients, employees, and tools you&apos;ve always wanted without the price tag or complexity.
+          See the leaks, prioritize the evidence, and find what to fix first.
         </h2>
 
         <p
           className="mt-4 pl-3.5 border-l-2 border-[#e81911] font-brand font-semibold text-sm sm:text-base tracking-[0.04em] uppercase text-[#f6efe4] ae-glitch-field"
           style={{ animationDelay: '200ms' }}
         >
-          Be the <span className="text-[#ff3a2e] font-bold">FIRST</span> in your industry to use methodologies that are bleeding edge.
+          Make evidence-based decisions about your business systems.
         </p>
 
         <div
