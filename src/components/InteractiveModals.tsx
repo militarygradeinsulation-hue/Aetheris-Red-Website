@@ -56,7 +56,7 @@ const SCAN_PINS = [
 
 const PILLAR_CONTENT = {
   FIND: {
-    title: 'Find — Expose leaks, risks, and gaps.',
+    title: 'Find: Expose leaks, risks, and gaps.',
     summary:
       'Every forensic engagement opens with passive, evidence-based reconnaissance across your public digital footprint, intake funnels, pricing surfaces, and operational touchpoints.',
     deliverables: [
@@ -67,7 +67,7 @@ const PILLAR_CONTENT = {
     ],
   },
   FIX: {
-    title: 'Fix — Targeted sprints to close exposure.',
+    title: 'Fix: Targeted sprints to close exposure.',
     summary:
       'We deliver plain-English remediation playbooks and focused engineering sprints so your team seals the highest-cost leaks without stalling day-to-day operations.',
     deliverables: [
@@ -78,7 +78,7 @@ const PILLAR_CONTENT = {
     ],
   },
   WATCH: {
-    title: 'Watch — Ongoing intelligence and alerts.',
+    title: 'Watch: Ongoing intelligence and alerts.',
     summary:
       'Aetheris Command keeps continuous sight on the domains, forms, vendors, and competitive surfaces that drift after a one-time audit.',
     deliverables: [
@@ -89,7 +89,7 @@ const PILLAR_CONTENT = {
     ],
   },
   GROW: {
-    title: 'Grow — Turn findings into measurable gain.',
+    title: 'Grow: Turn findings into measurable gain.',
     summary:
       'Closing silent leakage directly recovers lost leads, eliminates misallocated ad spend, and gives leadership verified ground truth for high-stakes negotiations.',
     deliverables: [
@@ -323,10 +323,10 @@ const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> =
               onChange={(e) => setScope(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-[#121010] border border-[#f6efe4]/22 text-[#f6efe4] focus:border-[#e81911] focus:outline-none text-sm"
             >
-              <option value="Golden Report">Golden Report — System Audit</option>
-              <option value="Aetheris Command">Aetheris Command — Monitoring</option>
-              <option value="MindPrint Analysis">MindPrint — People Intelligence</option>
-              <option value="Discovery & Surface Intelligence">Discovery — Surface & Vulnerability Scan</option>
+              <option value="Golden Report">Golden Report: System Audit</option>
+              <option value="Aetheris Command">Aetheris Command: Company Ecosystem</option>
+              <option value="MindPrint Analysis">MindPrint: People Intelligence</option>
+              <option value="Discovery & Surface Intelligence">Discovery: Surface & Vulnerability Scan</option>
               <option value="Two-Minute Leak Scan Follow-Up">Two-Minute Leak Scan Follow-Up</option>
               <option value="General Forensic Review">General Forensic Review</option>
             </select>
@@ -565,8 +565,11 @@ const GoldenReportView: React.FC<{ initialSection?: string; onRequestReview: () 
       <div className="md:col-span-7 p-6 sm:p-8 flex flex-col">
         <div className="flex items-center gap-2 text-[#e81911] font-mono text-[11px] tracking-[0.2em] uppercase mb-2">
           <FileText className="w-4 h-4" />
-          Golden Report
+          Golden Report for Leaks
         </div>
+        <p className="text-xs sm:text-sm text-[#e8e0d4] leading-relaxed mb-4">
+          Shows how your entire system is actually operating, with details Google and agencies are afraid to show or tell you.
+        </p>
         <div className="flex flex-wrap gap-2 border-b border-[#f6efe4]/18 pb-3 mb-5">
           {tabs.map((tab) => (
             <button
@@ -643,8 +646,8 @@ const CommandSignInView: React.FC<{ section?: string; onRequestAccess: () => voi
           </div>
           <div>
             <div className="font-display text-2xl font-bold leading-tight">One room. Every system.</div>
-            <p className="text-xs text-[#cfc7ba] mt-1.5">
-              Client intelligence, continuous monitoring, alerts, and tracked action plans.
+            <p className="text-xs text-[#cfc7ba] mt-1.5 leading-relaxed">
+              A custom tailored company ecosystem for every department, every person, and every system showing cause and effect as a whole, with goals and live ROI tracking.
             </p>
           </div>
         </div>
@@ -723,26 +726,31 @@ const MindPrintView: React.FC<{ section?: string; onRequest: () => void }> = ({
     <h2 className="font-display text-3xl sm:text-4xl font-bold mb-3">
       Know how they think <span className="text-[#e81911]">first.</span>
     </h2>
-    <p className="text-[#c9c1b4] leading-relaxed max-w-2xl mb-4">
-      MindPrint goes far beyond surface-level public facts. It locates every piece of written information on a person — both personally written by them and other people&apos;s accounts of them — traced all the way back to their very first word online.
+    <p className="text-[#e8e0d4] text-base leading-relaxed max-w-2xl mb-5">
+      Every word written by or about them since day one. Every emotion, like, and dislike read from pictures. One complete operating equation: <span className="text-[#f6efe4] font-semibold">the closest thing to a person&apos;s clone.</span>
     </p>
-    <p className="text-[#e8e0d4] leading-relaxed max-w-2xl mb-8">
-      By combining full written history with visual analysis of emotions, likes, and dislikes from pictures, it builds a complete equation for how they think, act, and operate — <span className="text-[#f6efe4] font-semibold">the closest thing to a person&apos;s clone.</span>
-    </p>
+    <div className="mb-7 pl-4 border-l-2 border-[#e81911] max-w-2xl space-y-1">
+      <p className="font-brand font-semibold text-sm sm:text-base text-[#f6efe4] leading-snug">
+        What if you could hire the right person the first and last time? What if you could know what your client thinks and needs without talking to them?
+      </p>
+      <p className="font-tactical text-xs tracking-[0.16em] uppercase text-[#ff3a2e]">
+        It&apos;s possible.
+      </p>
+    </div>
 
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-b border-[#f6efe4]/18 py-6 mb-8">
       {[
         {
           label: 'Remembers',
-          body: 'Every written record — personal posts and third-party accounts — mapped back to their very first word online.',
+          body: 'Every written record by them and about them, back to their very first word online.',
         },
         {
           label: 'Decides',
-          body: 'A complete operating equation modeling how they think, act, weigh risk, and make decisions under real conditions.',
+          body: 'A complete operating equation for how they think, act, and make decisions.',
         },
         {
           label: 'Reacts',
-          body: 'Emotions, likes, dislikes, and pressure patterns extracted from both written context and photographs.',
+          body: 'Emotions, likes, and dislikes pulled straight from written accounts and pictures.',
         },
       ].map((item) => (
         <div key={item.label}>
@@ -880,7 +888,7 @@ const AboutView: React.FC<{ onRequestReview: () => void; onLaunchScan: () => voi
       Business Forensics. Real Findings. <span className="text-[#e81911]">No Sugar.</span>
     </h2>
     <p className="text-[#c9c1b4] leading-relaxed mb-4">
-      Founded in 2026 by Joseph Toney — U.S. Marine Corps veteran, IBM AI-certified professional, and operator who built and exited two contracting companies — Aetheris Technology delivers operational audits and forensic reports for commercial contractors (HVAC, plumbing, roofing, electrical, mechanical, and fire protection).
+      Founded in 2026 by Joseph Toney (U.S. Marine Corps veteran, IBM AI-certified professional, and operator who built and exited two contracting companies), Aetheris Technology delivers operational audits and forensic reports for commercial contractors across HVAC, plumbing, roofing, electrical, mechanical, and fire protection.
     </p>
     <p className="text-[#a8a094] text-sm leading-relaxed mb-6">
       Every review applies the Aetheris Integrated Forensic Methodology (AIFM) and The Money Leak Check across Found, Chosen, Delivered, and Back.
@@ -958,7 +966,7 @@ const LegalView: React.FC<{
       'Engagements exclude custom software development, managed IT services, emergency tech support, and 24/7 continuous monitoring so internal teams keep full ownership.',
     ],
     Contact: [
-      'Aetheris Technology — Noblesville, Indiana. Direct inquiries: (317) 376-2110 or aetheris.technology@outlook.com.',
+      'Aetheris Technology, Noblesville, Indiana. Direct inquiries: (317) 376-2110 or aetheris.technology@outlook.com.',
       'Official website: https://businessforensics.tech · LinkedIn: /in/thejosephtoney · YouTube: @Aetheris.Technology.',
     ],
   };

@@ -62,21 +62,21 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
   }> = [
     {
       key: 'Remembers',
-      desc: 'Every piece of written information — by them and about them — back to their first word online.',
+      desc: 'Every written record by them and about them, back to their first word online.',
       labelPos: 'left-[35%] top-[8%]',
       dotPos: 'left-[45.6%] top-[19.3%]',
       line: 'M 36.2 12.8 L 45.6 19.3',
     },
     {
       key: 'Decides',
-      desc: 'A complete equation for how they think, act, weigh risk, and operate across situations.',
+      desc: 'A complete equation for how they think, act, and operate.',
       labelPos: 'right-[8%] top-[8%]',
       dotPos: 'left-[78.6%] top-[16.4%]',
       line: 'M 86.2 11.8 L 78.6 16.4',
     },
     {
       key: 'Reacts',
-      desc: 'Emotions, likes, and dislikes read from both written accounts and photographs.',
+      desc: 'Emotions, likes, and dislikes pulled from pictures and written accounts.',
       labelPos: 'right-[4.5%] top-[41%]',
       dotPos: 'left-[82.1%] top-[36.2%]',
       line: 'M 91.5 40.5 L 82.1 36.2',
@@ -240,9 +240,18 @@ export const MindPrintSection: React.FC<{ onOpenModal: (m: ModalType) => void }>
           think <span className="text-[#e81911]">first.</span>
         </h2>
 
-        <p className="mt-5 text-[14.5px] sm:text-[16.5px] text-[#e8e0d4] leading-relaxed max-w-[460px]">
-          More than public facts: MindPrint gathers every piece of written information — written by them and about them — back to their first word online, plus emotions, likes, and dislikes from pictures. It builds a complete equation of how they think, act, and operate: <span className="text-[#f6efe4] font-semibold">the closest thing to a person&apos;s clone.</span>
+        <p className="mt-4 text-[15px] sm:text-[17px] text-[#e8e0d4] leading-snug max-w-[440px]">
+          Every word written by or about them since day one. Every emotion and preference read from pictures. One operating equation: <span className="text-[#f6efe4] font-semibold">the closest thing to a clone.</span>
         </p>
+
+        <div className="mt-5 pl-3.5 border-l-2 border-[#e81911] max-w-[460px] space-y-1.5">
+          <p className="font-brand font-semibold text-[13.5px] sm:text-[15px] leading-snug text-[#f6efe4]">
+            What if you could hire the right person the first and last time? What if you could know what your client thinks and needs without talking to them?
+          </p>
+          <p className="font-tactical text-[12px] tracking-[0.16em] uppercase text-[#ff3a2e]">
+            It&apos;s possible.
+          </p>
+        </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button
@@ -449,6 +458,9 @@ export const LeakScanSection: React.FC = () => {
             <br />
             systems <span className="text-[#e81911]">hide.</span>
           </h2>
+          <p className="mt-4 text-sm text-[#cfc7ba] leading-relaxed">
+            The Golden Report for Leaks shows how your entire system is actually operating, with details Google and agencies are afraid to show or tell you.
+          </p>
 
           <div className="mt-7 flex items-baseline justify-between font-mono text-sm">
             <span className="text-[#f6efe4]">{busy ? 'Scan in progress' : 'Scan complete'}</span>
@@ -690,8 +702,11 @@ export const CommandSection: React.FC = () => {
           </form>
         )}
 
-        <p className="mt-4 text-xs text-[#cfc7ba]/85 max-w-[360px]">
-          Leak Watch / Command enterprise tier ($5,000/mo) — scheduled checks across agreed systems, custom rules, and recurring leadership reports.
+        <p className="mt-4 text-xs sm:text-[13px] text-[#e8e0d4] leading-relaxed max-w-[360px]">
+          A custom tailored company ecosystem connecting every department, every person, and every system to show cause and effect as a whole. Setting goals and outcomes with live ROI tracking has never been easier.
+        </p>
+        <p className="mt-2.5 text-[11px] font-tactical tracking-[0.06em] text-[#cfc7ba]/80 max-w-[360px]">
+          Leak Watch / Command enterprise tier: $5,000/mo.
         </p>
         </div>
       </div>
@@ -700,7 +715,7 @@ export const CommandSection: React.FC = () => {
 };
 
 /* =========================================================================
-   4. THE EXTRAORDINARY PODCAST — HORIZONTAL DISSOLVE + REAL CHANNEL REEL
+   4. THE EXTRAORDINARY PODCAST: HORIZONTAL DISSOLVE + REAL CHANNEL REEL
    ========================================================================= */
 interface ChannelVideo {
   id: string;
@@ -865,6 +880,10 @@ export const WhySection: React.FC = () => {
 
             <p className="mt-5 font-display font-semibold text-xl sm:text-2xl lg:text-3xl text-[#f6efe4]/95 tracking-[-0.01em]">
               Me. Them. Now.
+            </p>
+
+            <p className="mt-4 pl-3.5 border-l-2 border-[#e81911] text-[14.5px] sm:text-base text-[#e8e0d4] leading-relaxed max-w-[460px]">
+              Interviews with unique CEOs, founders, and entrepreneurs who have a story to tell and go against traditional methods.
             </p>
           </div>
 
@@ -1122,7 +1141,7 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
               Chaos theory forensics for commercial contractors.
             </h2>
             <p className="mt-5 text-base sm:text-lg text-[#cfc7ba] leading-relaxed max-w-2xl">
-              Founded in 2026, Aetheris Technology serves commercial contractors across the United States — HVAC, plumbing, roofing, electrical, mechanical, and fire protection — exposing small handoff breaks that compound into unbilled work, avoidable costs, and massive downstream revenue loss.
+              Founded in 2026, Aetheris Technology serves commercial contractors across the United States including HVAC, plumbing, roofing, electrical, mechanical, and fire protection. We expose small handoff breaks that compound into unbilled work, avoidable costs, and massive downstream revenue loss.
             </p>
             <p className="mt-4 text-sm sm:text-base text-[#b5ada0] leading-relaxed max-w-2xl">
               Built on the <span className="text-[#f6efe4] font-medium">Aetheris Integrated Forensic Methodology (AIFM)</span>: Business Forensics. Real Findings. No Sugar.
@@ -1145,7 +1164,7 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
               </div>
             </div>
             <p className="text-sm text-[#a8a094] leading-relaxed">
-              U.S. Marine Corps veteran, IBM AI-certified professional, and operator who built and exited two contracting companies — completing over 1,000 forensic reports across commercial businesses.
+              U.S. Marine Corps veteran, IBM AI-certified professional, and operator who built and exited two contracting companies, completing over 1,000 forensic reports across commercial businesses.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 font-mono text-xs">

@@ -507,7 +507,7 @@ export default function App() {
             <div className="absolute bottom-0 right-0 w-7 h-7 border-b-[1.5px] border-r-[1.5px] border-[#f6efe4]/75" />
           </div>
 
-          {/* Left Vertical Coordinate Ruler (A1–D6) */}
+          {/* Left Vertical Coordinate Ruler (A1 to D6) */}
           <div className="pointer-events-none hidden lg:flex flex-col justify-between items-start absolute left-8 top-[30%] h-[25.5%] z-30">
             <div className="absolute left-0 top-0 bottom-0 w-px bg-[#f6efe4]/45" />
             {RULER_TICKS.map((label) => {
