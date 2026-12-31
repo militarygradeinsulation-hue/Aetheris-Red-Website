@@ -124,7 +124,30 @@ export default function App() {
 
   const [modal, setModal] = useState<ModalType>(null);
   const [welcomeOpen,setWelcomeOpen]=useState(false);
-  useEffect(()=>{try{if(sessionStorage.getItem('aetheris_cta_seen'))return;}catch{} const timer=window.setTimeout(()=>setWelcomeOpen(true),600);return()=>clearTimeout(timer);},[]);
+  // Keep the landing hero unobstructed until a visitor has actually explored
+  // the page. This also keeps the platform's automatic project capture clear.
+  useEffect(() => {
+    if (modal || welcomeOpen) return;
+    try { if (sessionStorage.getItem('aetheris_cta_seen')) return; } catch {}
+    let interacted = false;
+    let timer: number | undefined;
+    const markInteraction = () => { interacted = true; };
+    const showAfterExploring = () => {
+      if (!interacted || window.scrollY < Math.max(220, window.innerHeight * 0.55) || timer !== undefined) return;
+      timer = window.setTimeout(() => setWelcomeOpen(true), 650);
+    };
+    window.addEventListener('wheel', markInteraction, { passive: true });
+    window.addEventListener('touchmove', markInteraction, { passive: true });
+    window.addEventListener('keydown', markInteraction);
+    window.addEventListener('scroll', showAfterExploring, { passive: true });
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener('wheel', markInteraction);
+      window.removeEventListener('touchmove', markInteraction);
+      window.removeEventListener('keydown', markInteraction);
+      window.removeEventListener('scroll', showAfterExploring);
+    };
+  }, [modal, welcomeOpen]);
   const closeWelcome=()=>{setWelcomeOpen(false);try{sessionStorage.setItem('aetheris_cta_seen','1');}catch{}};
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
