@@ -679,7 +679,7 @@ export default function App() {
         <LeakScanSection />
 
         {/* ================= SCREEN 4: AETHERIS COMMAND ================= */}
-        <CommandSection />
+        <CommandSection onRequestAccess={() => setModal({ kind: 'review', focus: 'Aetheris Command' })} />
 
         {/* ================= SCREEN 5: WHY? PODCAST / INTERVIEWS ================= */}
         <WhySection />
