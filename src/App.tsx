@@ -211,9 +211,9 @@ export default function App() {
             </div>
           </a>
 
-          <div className="hidden xl:block h-6 w-px bg-[#f6efe4]/28 shrink-0" aria-hidden="true" />
+          <div className="hidden 2xl:block h-6 w-px bg-[#f6efe4]/28 shrink-0" aria-hidden="true" />
 
-          <div className="hidden xl:flex items-center gap-3 font-tactical text-[11px] tracking-[0.18em] text-[#cfc7ba] whitespace-nowrap uppercase">
+          <div className="hidden 2xl:flex items-center gap-3 font-tactical text-[11px] tracking-[0.18em] text-[#cfc7ba] whitespace-nowrap uppercase">
             <span>BUSINESS FORENSICS</span>
             <span className="text-[#e81911]/75">/</span>
             <span>SYSTEM INTELLIGENCE</span>
@@ -223,8 +223,8 @@ export default function App() {
         </div>
 
         {/* Desktop nav + CTA */}
-        <div className="hidden lg:flex items-center gap-7 shrink-0">
-          <nav className="flex items-center gap-6 font-brand text-[13px] font-semibold uppercase tracking-[0.12em]">
+        <div className="hidden lg:flex items-center gap-5 shrink-0">
+          <nav className="flex items-center gap-4 font-brand text-[13px] font-semibold uppercase tracking-[0.12em]">
             <a
               href="#home"
               onClick={(e) => {
@@ -393,7 +393,7 @@ export default function App() {
       <main id="home" className="flex-1">
         <section
           ref={hostRef}
-          className="ae-stage-3d relative w-full pb-6 lg:pb-0 lg:h-[calc(100vh-106px)] lg:min-h-[760px] lg:max-h-[900px] overflow-hidden bg-[#060606] cursor-crosshair select-none"
+          className="ae-stage-3d relative w-full pb-6 xl:pb-0 xl:h-[calc(100vh-106px)] xl:min-h-[760px] xl:max-h-[900px] overflow-hidden bg-[#060606] cursor-crosshair select-none"
         >
           {/* Generated ultra-crisp monochrome refinery photo with subtle 3D scroll & pointer parallax */}
           <div className="pointer-events-none absolute inset-x-0 top-0 h-[66%] overflow-hidden bg-[#050505]">
@@ -485,16 +485,16 @@ export default function App() {
           <canvas
             ref={wordRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-20"
+            className="hidden xl:block pointer-events-none absolute inset-0 z-20"
           />
 
           {/* TECHNOLOGY wide-tracked rule right beneath pixel wordmark (desktop positioned) */}
-          <div className="pointer-events-none hidden lg:flex absolute inset-x-0 top-[73.2%] z-20 items-center justify-center gap-4 px-24">
-            <span className="h-[1px] w-28 lg:w-52 bg-gradient-to-r from-transparent to-[#f6efe4]/80" />
+          <div className="pointer-events-none hidden xl:flex absolute inset-x-0 top-[73.2%] z-20 items-center justify-center gap-4 px-24">
+            <span className="h-[1px] w-28 xl:w-52 bg-gradient-to-r from-transparent to-[#f6efe4]/80" />
             <span className="font-sans text-[19px] font-medium tracking-[0.72em] text-[#f6efe4] pl-[0.72em]">
               TECHNOLOGY
             </span>
-            <span className="h-[1px] w-28 lg:w-52 bg-gradient-to-l from-transparent to-[#f6efe4]/80" />
+            <span className="h-[1px] w-28 xl:w-52 bg-gradient-to-l from-transparent to-[#f6efe4]/80" />
           </div>
 
           {/* Interactive Crosshair Reticle + Laser Beam Canvas */}
@@ -513,7 +513,7 @@ export default function App() {
           </div>
 
           {/* Left Vertical Coordinate Ruler (A1 to D6) */}
-          <div className="pointer-events-none hidden lg:flex flex-col justify-between items-start absolute left-8 top-[30%] h-[25.5%] z-30">
+          <div className="pointer-events-none hidden xl:flex flex-col justify-between items-start absolute left-8 top-[30%] h-[25.5%] z-30">
             <div className="absolute left-0 top-0 bottom-0 w-px bg-[#f6efe4]/45" />
             {RULER_TICKS.map((label) => {
               const active = coords.rowLabel === label;
@@ -542,7 +542,7 @@ export default function App() {
           </div>
 
           {/* Right Live Coordinates Readout (X / Y / Z) */}
-          <div className="pointer-events-none hidden lg:block absolute right-10 top-[30%] z-30 font-mono text-[10.5px] tracking-[0.12em] text-[#e8e0d4]/85 tabular-nums leading-[1.75] text-right">
+          <div className="pointer-events-none hidden xl:block absolute right-10 top-[30%] z-30 font-mono text-[10.5px] tracking-[0.12em] text-[#e8e0d4]/85 tabular-nums leading-[1.75] text-right">
             <div>X: {coords.x}</div>
             <div>Y: {coords.y}</div>
             <div>Z: {coords.z}</div>
@@ -550,13 +550,13 @@ export default function App() {
 
           {/* Left & Right Vertical Rotated Labels inside Red Field */}
           <div
-            className="pointer-events-none hidden lg:block absolute left-8 bottom-[14%] z-30 font-mono text-[10px] tracking-[0.28em] text-[#f6efe4]/80 uppercase"
+            className="pointer-events-none hidden xl:block absolute left-8 bottom-[14%] z-30 font-mono text-[10px] tracking-[0.28em] text-[#f6efe4]/80 uppercase"
             style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
           >
             FORENSIC INTELLIGENCE
           </div>
           <div
-            className="pointer-events-none hidden lg:block absolute right-8 bottom-[14%] z-30 font-mono text-[10px] tracking-[0.28em] text-[#f6efe4]/80 uppercase"
+            className="pointer-events-none hidden xl:block absolute right-8 bottom-[14%] z-30 font-mono text-[10px] tracking-[0.28em] text-[#f6efe4]/80 uppercase"
             style={{ writingMode: 'vertical-rl' }}
           >
             BUSINESS SYSTEMS
@@ -564,7 +564,7 @@ export default function App() {
 
           {/* Upper-Left Hero Headline Block (floating depth plane) */}
           <div
-            className="relative z-30 px-7 sm:px-14 lg:px-[126px] pt-10 sm:pt-12 lg:pt-[48px] max-w-[680px]"
+            className="relative z-30 px-7 sm:px-14 xl:pl-[112px] xl:pr-4 pt-10 sm:pt-12 xl:pt-[48px] max-w-[760px] xl:max-w-[54%]"
             style={{
               transform: `translate3d(${heroPx.mx * 8}px, ${heroPx.my * 5}px, 24px)`,
             }}
@@ -576,7 +576,7 @@ export default function App() {
 
             <h1
               className="font-display font-bold text-[#f6efe4] leading-[0.98] tracking-[-0.025em]"
-              style={{ fontSize: 'clamp(2.5rem, 4.6vw, 4.15rem)' }}
+              style={{ fontSize: 'clamp(2.35rem, 4.2vw, 3.85rem)' }}
             >
               See what your
               <br />
@@ -584,7 +584,7 @@ export default function App() {
             </h1>
 
             <div className="mt-4 pl-3.5 border-l-2 border-[#e81911] font-brand font-semibold text-[13px] sm:text-[14.5px] tracking-[0.06em] uppercase text-[#f6efe4]">
-              The Human to Super Intelligence Forensics.
+              Human to Super Intelligence Forensics.
             </div>
 
             <p className="mt-3.5 text-[14.5px] sm:text-[16px] text-[#e8e0d4] leading-[1.45] max-w-[430px]">
@@ -607,7 +607,7 @@ export default function App() {
 
           {/* Upper-Right 4-Pillar Process Strip (smoked-glass panel) */}
           <div
-            className="relative lg:absolute lg:right-[62px] lg:top-[44px] z-30 mt-8 lg:mt-0 mx-6 sm:mx-12 lg:mx-0 ae-glass p-3 sm:py-4 sm:px-2 grid grid-cols-2 sm:grid-cols-4 gap-y-5 lg:gap-y-0"
+            className="relative xl:absolute xl:right-[62px] xl:top-[44px] z-30 mt-8 xl:mt-0 mx-6 sm:mx-12 xl:mx-0 ae-glass p-3 sm:py-4 sm:px-2 grid grid-cols-2 sm:grid-cols-4 gap-y-5 xl:gap-y-0"
             style={{
               transform: `translate3d(${heroPx.mx * 11}px, ${heroPx.my * 6}px, 28px)`,
             }}
@@ -617,7 +617,7 @@ export default function App() {
                 key={key}
                 type="button"
                 onClick={() => setModal({ kind: 'pillar', pillar: key })}
-                className={`group flex flex-col items-center text-center px-3 sm:px-4 lg:w-[132px] cursor-pointer ${
+                className={`group flex flex-col items-center text-center px-3 sm:px-4 xl:w-[132px] cursor-pointer ${
                   idx > 0 ? 'sm:border-l border-[#f6efe4]/22' : ''
                 }`}
               >
@@ -633,18 +633,18 @@ export default function App() {
           </div>
 
           {/* Bottom-Left & Bottom-Right Dotted Circular Emblems */}
-          <DottedEmblem className="hidden lg:flex absolute left-[76px] bottom-[34px] z-30 w-[82px] h-[82px]" />
-          <DottedEmblem className="hidden lg:flex absolute right-[76px] bottom-[34px] z-30 w-[82px] h-[82px]" />
+          <DottedEmblem className="hidden xl:flex absolute left-[76px] bottom-[34px] z-30 w-[82px] h-[82px]" />
+          <DottedEmblem className="hidden xl:flex absolute right-[76px] bottom-[34px] z-30 w-[82px] h-[82px]" />
 
-          <div className="relative z-30 lg:hidden text-center font-display font-bold text-4xl tracking-widest mt-8">AETHERIS<div className="text-xs tracking-[.5em] mt-1">TECHNOLOGY</div></div>
+          <div className="relative z-30 xl:hidden text-center font-display font-bold text-4xl tracking-widest mt-8">AETHERIS<div className="text-xs tracking-[.5em] mt-1">TECHNOLOGY</div></div>
 
           {/* Bottom 4-Column Service Directory inside Crimson 8-bit Flame Zone (natural stack on mobile, absolute on lg+) */}
-          <div className="ae-glass-red relative lg:absolute mt-6 lg:mt-0 lg:bottom-[26px] mx-5 sm:mx-10 lg:mx-0 lg:inset-x-[186px] z-30 px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-5 gap-x-6 lg:gap-x-0">
+          <div className="ae-glass-red relative xl:absolute mt-6 xl:mt-0 xl:bottom-[26px] mx-5 sm:mx-10 xl:mx-0 xl:inset-x-[186px] z-30 px-5 sm:px-7 py-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-y-5 gap-x-6 xl:gap-x-0">
             {DIRECTORY.map((col, idx) => (
               <nav
                 key={col.title}
                 aria-label={col.title}
-                className={`${idx > 0 ? 'lg:border-l border-[#f6efe4]/35 lg:pl-6' : ''} lg:pr-6`}
+                className={`${idx > 0 ? 'xl:border-l border-[#f6efe4]/35 xl:pl-6' : ''} xl:pr-6`}
               >
                 <button
                   type="button"

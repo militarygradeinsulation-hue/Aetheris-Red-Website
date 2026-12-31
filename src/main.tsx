@@ -9,4 +9,3 @@ if (legacy.has(anchor) && window.location.pathname === '/') {
 } else {
   createRoot(document.getElementById('root')!).render(<App />);
 }
-
