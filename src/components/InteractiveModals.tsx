@@ -202,24 +202,42 @@ const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> =
   const [scope, setScope] = useState(initialFocus || 'Golden Report');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
-  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) {
-      setError('Please enter your name.');
+    if (sending) return;
+    if (!name.trim() || name.trim().length > 100) {
+      setError('Please enter your name (up to 100 characters).');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Please enter a valid work email address.');
       return;
     }
-    setError('');
-    const code = `AE-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 8999))}`;
-    setSubmittedRef(code);
+    const message = ['Review focus: ' + scope, domain.trim() ? 'Website: ' + domain.trim() : '', notes.trim()].filter(Boolean).join('\n');
+    if (message.length > 1500) { setError('Please shorten your request to 1,500 characters.'); return; }
+    setSending(true); setError('');
+    const topic = ['AI Business Audit','AI Setup Audit','Combined AI Audit','One-on-One AI Training','Enterprise AI Team Training'].find(option => scope === option || scope.startsWith(option + ' (')) || 'Business question';
+    try {
+      if (window.location.hostname !== 'businessforensics.tech' && window.location.hostname !== 'every-business-leaks.lovable.app' && !['localhost','127.0.0.1'].includes(window.location.hostname)) {
+        window.location.assign('https://businessforensics.tech/?design=classic#contact');
+        return;
+      }
+      const response = await fetch('/', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({name: name.trim(),email: email.trim(),topic,message,fax:''}),
+      });
+      const result = await response.json();
+      if (!response.ok || result.sent !== true) { setError(typeof result.message === 'string' ? result.message : 'Delivery was not confirmed. Please contact us directly.'); return; }
+      setSubmitted(true);
+    } catch { setError('Delivery was not confirmed. Please contact us directly.'); }
+    finally { setSending(false); }
   };
 
-  if (submittedRef) {
+  if (submitted) {
     return (
       <div className="p-8 sm:p-10">
         <div className="flex items-center gap-3 text-[#e81911] font-mono text-xs tracking-[0.2em] uppercase mb-4">
@@ -230,12 +248,8 @@ const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> =
           Forensic review brief received.
         </h2>
         <p className="text-[#c9c1b4] leading-relaxed mb-6">
-          Our intake team will review <span className="text-[#f6efe4] font-medium">{domain || email}</span> and respond within one business day with scope confirmation and a fixed schedule.
+          Our intake team will review <span className="text-[#f6efe4] font-medium">{domain || email}</span> and reply to the email you provided.
         </p>
-        <div className="border border-[#f6efe4]/20 bg-[#141111] p-4 font-mono text-sm flex items-center justify-between mb-6">
-          <span className="text-[#c9c1b4]">Reference ID</span>
-          <span className="text-[#f6efe4] font-semibold tabular-nums">{submittedRef}</span>
-        </div>
         <button
           type="button"
           onClick={onClose}
@@ -349,7 +363,7 @@ const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> =
           />
         </label>
 
-        {error && <p className="text-[#ff5b52] font-mono text-xs">{error}</p>}
+        {error && <p role="alert" className="text-[#ff5b52] font-mono text-xs">{error} <a className="underline" href="mailto:aetheris.technology@outlook.com">Email Aetheris</a></p>}
 
         <div
           className="pt-2 flex flex-wrap items-center justify-between gap-4 ae-glitch-field"
@@ -359,10 +373,10 @@ const ReviewFormView: React.FC<{ initialFocus?: string; onClose: () => void }> =
             Passive analysis only. Zero disruption to live infrastructure.
           </span>
           <button
-            type="submit"
+            type="submit" disabled={sending}
             className="inline-flex items-center gap-3 px-6 py-3 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm transition-colors"
           >
-            Submit Review Request
+            {sending ? "Sending..." : "Submit Review Request"}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -406,7 +420,7 @@ const LeakScanView: React.FC<{ onRequestReview: () => void }> = ({ onRequestRevi
     <div className="grid grid-cols-1 md:grid-cols-12">
       <div className="relative md:col-span-5 min-h-[220px] md:min-h-[520px] overflow-hidden bg-black">
         <img
-          src="/assets/aetheris/two_minute_leak_scan_0.webp"
+          src="/red-release/assets/aetheris/two_minute_leak_scan_0.webp"
           alt="Monochrome city buildings at night representing exposed business systems"
           className="w-full h-full object-cover opacity-80"
         />
@@ -488,7 +502,7 @@ const LeakScanView: React.FC<{ onRequestReview: () => void }> = ({ onRequestRevi
         </div>
         <span className="mt-3 text-xs text-[#8f877b]">
           Sample findings shown above. Not an active scan of a real company.
-        </span>
+        </span><a className="mt-3 text-sm underline text-white" href="/?design=classic#speed">Run the actual free website scan →</a>
       </div>
     </div>
   );
@@ -539,7 +553,7 @@ const GoldenReportView: React.FC<{ initialSection?: string; onRequestReview: () 
     <div className="grid grid-cols-1 md:grid-cols-12">
       <div className="relative md:col-span-5 min-h-[220px] md:min-h-[460px] overflow-hidden bg-black">
         <img
-          src="/assets/aetheris/golden_report_cover_0.webp"
+          src="/red-release/assets/aetheris/golden_report_cover_0.webp"
           alt="Golden Report cover architecture photograph"
           className="w-full h-full object-cover"
         />
@@ -607,6 +621,7 @@ const GoldenReportView: React.FC<{ initialSection?: string; onRequestReview: () 
             Commission a Golden Report
             <ArrowRight className="w-4 h-4" />
           </button>
+          <a href="/sample-audit" className="ml-3 underline text-white">Open sample audit →</a>
         </div>
       </div>
     </div>
@@ -635,7 +650,7 @@ const CommandSignInView: React.FC<{ section?: string; onRequestAccess: () => voi
     <div className="grid grid-cols-1 md:grid-cols-12">
       <div className="relative md:col-span-5 min-h-[200px] md:min-h-[420px] overflow-hidden bg-black">
         <img
-          src="/assets/aetheris/aetheris_command_sign_in_0.webp"
+          src="/red-release/assets/aetheris/aetheris_command_sign_in_0.webp"
           alt="Dark server corridor for Aetheris Command"
           className="w-full h-full object-cover"
         />
@@ -659,49 +674,10 @@ const CommandSignInView: React.FC<{ section?: string; onRequestAccess: () => voi
         </div>
         <h3 className="font-display text-3xl font-bold mb-2">Sign in to Command</h3>
         <p className="text-sm text-[#c9c1b4] mb-6">
-          Passwordless magic link access for active Aetheris Command workspaces.
+          Sign in using your existing Aetheris account. Authentication is handled by the secure portal.
         </p>
 
-        {sent ? (
-          <div className="border border-[#f6efe4]/25 bg-[#151111] p-5 mb-5">
-            <div className="flex items-center gap-2 font-mono text-xs text-[#e81911] uppercase tracking-[0.14em] mb-1">
-              <Mail className="w-4 h-4" />
-              Concept Demo
-            </div>
-            <p className="text-sm text-[#f6efe4]">
-              In the live portal, a one-time sign-in link would be dispatched to{' '}
-              <span className="font-mono">{email}</span>.
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4 mb-5 ae-glitch-enter">
-            <label
-              className="block ae-glitch-field"
-              style={{ animationDelay: '80ms' }}
-            >
-              <span className="block font-mono text-[11px] tracking-[0.14em] uppercase text-[#c9c1b4] mb-1.5">
-                Work Email
-              </span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@company.com"
-                className="w-full px-3.5 py-2.5 bg-[#121010] border border-[#f6efe4]/25 text-[#f6efe4] placeholder:text-[#7c7469] focus:border-[#e81911] focus:outline-none text-sm"
-              />
-            </label>
-            {error && <p className="text-[#ff5b52] font-mono text-xs">{error}</p>}
-            <button
-              type="submit"
-              style={{ animationDelay: '160ms' }}
-              className="ae-glitch-field w-full inline-flex items-center justify-center gap-3 px-6 py-3 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm transition-colors"
-            >
-              Send my sign-in link
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-        )}
-
+        <a href="/portal" className="mb-5 inline-flex items-center justify-center gap-3 px-6 py-3 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm">Open secure Client Portal <ArrowRight className="w-4 h-4" /></a>
         <button
           type="button"
           onClick={onRequestAccess}
@@ -724,17 +700,18 @@ const MindPrintView: React.FC<{ section?: string; onRequest: () => void }> = ({
       MindPrint · {section || 'People Intelligence'}
     </div>
     <h2 className="font-display text-3xl sm:text-4xl font-bold mb-3">
-      Know how they think <span className="text-[#e81911]">first.</span>
+      Know how they communicate and decide.
     </h2>
     <p className="text-[#e8e0d4] text-base leading-relaxed max-w-2xl mb-5">
-      Every word written by or about them since day one. Every emotion, like, and dislike read from pictures. One complete operating equation: <span className="text-[#f6efe4] font-semibold">the closest thing to a person&apos;s clone.</span>
+      Explore evidence-based communication, decision and leadership patterns. Mindprint is an analytical model, not a literal reading of someone’s thoughts or emotions.
     </p>
+    <a href="https://forensicai.technology" className="text-white underline">Open Mindprint →</a>
     <div className="mb-7 pl-4 border-l-2 border-[#e81911] max-w-2xl space-y-1">
       <p className="font-brand font-semibold text-sm sm:text-base text-[#f6efe4] leading-snug">
-        What if you could hire the right person the first and last time? What if you could know what your client thinks and needs without talking to them?
+        Explore relevant evidence and make more informed decisions. People remain in control of every decision.
       </p>
       <p className="font-tactical text-xs tracking-[0.16em] uppercase text-[#ff3a2e]">
-        It&apos;s possible.
+        Explore the live tool.
       </p>
     </div>
 
@@ -891,7 +868,7 @@ const AboutView: React.FC<{ onRequestReview: () => void; onLaunchScan: () => voi
       Founded in 2026 by Joseph Toney (U.S. Marine Corps veteran, IBM AI-certified professional, and operator who built and exited two contracting companies), Aetheris Technology delivers operational audits and forensic reports for commercial contractors across HVAC, plumbing, roofing, electrical, mechanical, and fire protection.
     </p>
     <p className="text-[#a8a094] text-sm leading-relaxed mb-6">
-      Every review applies the Aetheris Integrated Forensic Methodology (AIFM) and The Money Leak Check across Found, Chosen, Delivered, and Back.
+      Every review applies the Aetheris Integrated Forensic Methodology (AIFM) across Found, Chosen, Delivered, and Back.
     </p>
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-b border-[#f6efe4]/18 py-5 mb-6 font-mono text-xs">
       <div>
@@ -924,7 +901,7 @@ const AboutView: React.FC<{ onRequestReview: () => void; onLaunchScan: () => voi
       <a href="https://www.linkedin.com/in/thejosephtoney" target="_blank" rel="noreferrer" className="hover:text-white underline underline-offset-4">
         LinkedIn ↗
       </a>
-      <a href="https://www.youtube.com/@Aetheris.Technology" target="_blank" rel="noreferrer" className="hover:text-white underline underline-offset-4">
+      <a href="https://www.youtube.com/@BusinessForensicArchitect" target="_blank" rel="noreferrer" className="hover:text-white underline underline-offset-4">
         YouTube ↗
       </a>
     </div>
@@ -967,7 +944,7 @@ const LegalView: React.FC<{
     ],
     Contact: [
       'Aetheris Technology, Noblesville, Indiana. Direct inquiries: (317) 376-2110 or aetheris.technology@outlook.com.',
-      'Official website: https://businessforensics.tech · LinkedIn: /in/thejosephtoney · YouTube: @Aetheris.Technology.',
+      'Official website: https://businessforensics.tech · LinkedIn: /in/thejosephtoney · YouTube: @BusinessForensicArchitect.',
     ],
   };
 

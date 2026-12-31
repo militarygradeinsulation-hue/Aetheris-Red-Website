@@ -2,4 +2,15 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(<App />);
+const legacy = new Set(['speed','scan','exposure','audit','contact','questions','demo','investigation','leadership','founder','field-ticket','licenses','approvals','sample-sheet','work']);
+const routeLegacyAnchor = () => {
+  if (legacy.has(window.location.hash.slice(1)) && window.location.pathname === '/') {
+    window.location.replace('/?design=classic' + window.location.hash);
+    return true;
+  }
+  return false;
+};
+if (!routeLegacyAnchor()) {
+  window.addEventListener('hashchange', routeLegacyAnchor);
+  createRoot(document.getElementById('root')!).render(<App />);
+}
