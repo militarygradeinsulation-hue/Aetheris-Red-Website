@@ -3,9 +3,14 @@ import App from './App.tsx';
 import './index.css';
 
 const legacy = new Set(['speed','scan','exposure','audit','contact','questions','demo','investigation','leadership','founder','field-ticket','licenses','approvals','sample-sheet','work']);
-const anchor = window.location.hash.slice(1);
-if (legacy.has(anchor) && window.location.pathname === '/') {
-  window.location.replace('/?design=classic' + window.location.hash);
-} else {
+const routeLegacyAnchor = () => {
+  if (legacy.has(window.location.hash.slice(1)) && window.location.pathname === '/') {
+    window.location.replace('/?design=classic' + window.location.hash);
+    return true;
+  }
+  return false;
+};
+if (!routeLegacyAnchor()) {
+  window.addEventListener('hashchange', routeLegacyAnchor);
   createRoot(document.getElementById('root')!).render(<App />);
 }
