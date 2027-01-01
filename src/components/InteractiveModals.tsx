@@ -1,3 +1,4 @@
+import { AETHERIS_PORTAL_URL, AETHERIS_CATALOG_URL } from '../lib/backendLinks';
 import React, { useEffect, useState } from 'react';
 import { X, Check, ArrowRight, ShieldAlert, Lock, Eye, FileText } from 'lucide-react';
 import { AetherisMark, AetherisSeal } from './Icons';
@@ -516,7 +517,8 @@ const CommandSignInView: React.FC<{ section?: string; onRequestAccess: () => voi
         </p>
 
         <button type="button" onClick={onRequestAccess} className="mb-5 inline-flex items-center justify-center gap-3 px-6 py-3 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold text-sm">Request Command Access <ArrowRight className="w-4 h-4" /></button>
-        <a href="/portal" className="text-left font-mono text-xs text-[#c9c1b4] hover:text-white underline underline-offset-4">Already a client? Sign in to your secure portal</a>
+        <a href={AETHERIS_PORTAL_URL} className="text-left font-mono text-xs text-[#c9c1b4] hover:text-white underline underline-offset-4">Already a client? Sign in to your secure portal</a>
+        <a href={AETHERIS_CATALOG_URL} className="mt-3 text-left font-mono text-xs text-[#c9c1b4] hover:text-white underline underline-offset-4">Catalog & Pricing</a>
       </div>
     </div>
   );
@@ -856,3 +858,4 @@ export const WelcomeCtaModal: React.FC<WelcomeCtaModalProps> = ({ deadline, onCl
     </div>
   );
 };
+

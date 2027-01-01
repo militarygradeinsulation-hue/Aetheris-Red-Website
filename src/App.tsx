@@ -1,3 +1,4 @@
+import { AETHERIS_PORTAL_URL, AETHERIS_CATALOG_URL } from './lib/backendLinks';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import heroRefineryImg from './assets/images/hero_refinery_night_1798685141088.jpg';
@@ -374,7 +375,7 @@ export default function App() {
             </a>
           </nav>
 
-          <a href="/portal" className="text-sm font-semibold text-white whitespace-nowrap hover:text-[#ff5b52]">Client Portal</a>
+          <a href={AETHERIS_PORTAL_URL} className="text-sm font-semibold text-white whitespace-nowrap hover:text-[#ff5b52]">Client Portal</a>
           <button
             type="button"
             onClick={() => setModal({ kind: 'review' })}
@@ -417,7 +418,7 @@ export default function App() {
               {item.label}
             </button>
           ))}
-          <a href="/portal" className="text-left py-2 border-b border-[#f6efe4]/10 font-mono text-sm text-white">Client Portal</a>
+          <a href={AETHERIS_PORTAL_URL} className="text-left py-2 border-b border-[#f6efe4]/10 font-mono text-sm text-white">Client Portal</a>
           <button
             type="button"
             onClick={() => {
@@ -738,7 +739,8 @@ export default function App() {
       <footer className="bg-[#060606] border-t border-[#f6efe4]/14 text-[12px]">
         <nav aria-label="Resources" className="px-5 sm:px-8 lg:px-10 py-3 flex flex-wrap items-center justify-center gap-4 font-mono text-xs">
           {[
-            ['Client portal','/portal'],
+            ['Client portal', AETHERIS_PORTAL_URL],
+            ['Catalog & Pricing', AETHERIS_CATALOG_URL],
             ['Audit & pricing','/margin-leak-audit'], ['Sample audit','/sample-audit'],
             ['Calculator','/calculator'], ['Owner Score','/owner-score'],
             ['Leak Ledger','/leak-ledger'], ['Data security','/security'], ['Our work','/work'],
@@ -792,3 +794,4 @@ export default function App() {
     </div>
   );
 }
+
