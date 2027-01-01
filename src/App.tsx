@@ -740,6 +740,10 @@ export default function App() {
             ['Enterprise training','/enterprise-training'], ['Traditional view','/?design=classic'],
           ].map(([label,href]) => <a key={href} href={href} className="hover:text-[#ff5b52] underline-offset-4 hover:underline">{label}</a>)}
         </nav>
+        <aside aria-label="Lovable referral offer" className="px-5 sm:px-8 lg:px-10 py-3 border-t border-[#f6efe4]/12 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[#cfc7ba]">
+          <a href="https://lovable.dev/invite/NRXRILN" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#ff8980] underline underline-offset-4 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">Claim 10 bonus Lovable credits</a>
+          <p className="max-w-2xl text-center leading-relaxed">Eligible new Lovable users receive 10 bonus build/chat credits when signing up through this invite. Aetheris may earn referral rewards. Terms and limits apply. <a href="https://docs.lovable.dev/introduction/referral-program" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-white">Referral terms</a>.</p>
+        </aside>
         <CredentialMarquee />
         <div className="px-5 sm:px-8 lg:px-10 py-3 border-t border-[#f6efe4]/12 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[#cfc7ba]">
           <span className="whitespace-nowrap">
