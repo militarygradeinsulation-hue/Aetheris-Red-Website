@@ -13,6 +13,7 @@ import {
   WatchIcon,
 } from './components/Icons';
 import { ModalHost, WelcomeCtaModal, type ModalType } from './components/InteractiveModals';
+import { startOffer, claimOffer, OFFER_KEY, type OfferChoice } from './lib/reviewOffer';
 import { CaseFileFolder } from './components/CaseFileFolder';
 import { CredentialMarquee } from './components/CredentialMarquee';
 import { CrosshairScopeCursor } from './components/CrosshairScopeCursor';
@@ -125,32 +126,38 @@ export default function App() {
   useDepthLayers(hostRef);
 
   const [modal, setModal] = useState<ModalType>(null);
-  const [welcomeOpen,setWelcomeOpen]=useState(false);
-  // Keep the landing hero unobstructed until a visitor has actually explored
-  // the page. This also keeps the platform's automatic project capture clear.
+  const [offerDeadline, setOfferDeadline] = useState<number | null>(null);
   useEffect(() => {
-    if (modal || welcomeOpen) return;
-    try { if (sessionStorage.getItem('aetheris_cta_seen')) return; } catch {}
-    let interacted = false;
+    if (modal || offerDeadline !== null) return;
     let timer: number | undefined;
-    const markInteraction = () => { interacted = true; };
-    const showAfterExploring = () => {
-      if (!interacted || window.scrollY < Math.max(220, window.innerHeight * 0.55) || timer !== undefined) return;
-      timer = window.setTimeout(() => setWelcomeOpen(true), 650);
+    const schedule = () => {
+      if (document.hidden || timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        if (document.hidden) return;
+        try {
+          const deadline = startOffer(window.localStorage);
+          if (deadline !== null) setOfferDeadline(deadline);
+        } catch { /* Cannot offer a one-time discount without persistent storage. */ }
+      }, 5000);
     };
-    window.addEventListener('wheel', markInteraction, { passive: true });
-    window.addEventListener('touchmove', markInteraction, { passive: true });
-    window.addEventListener('keydown', markInteraction);
-    window.addEventListener('scroll', showAfterExploring, { passive: true });
+    try { if (localStorage.getItem(OFFER_KEY) !== null) return; } catch { return; }
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
     return () => {
       if (timer !== undefined) window.clearTimeout(timer);
-      window.removeEventListener('wheel', markInteraction);
-      window.removeEventListener('touchmove', markInteraction);
-      window.removeEventListener('keydown', markInteraction);
-      window.removeEventListener('scroll', showAfterExploring);
+      document.removeEventListener('visibilitychange', schedule);
     };
-  }, [modal, welcomeOpen]);
-  const closeWelcome=()=>{setWelcomeOpen(false);try{sessionStorage.setItem('aetheris_cta_seen','1');}catch{}};
+  }, [modal, offerDeadline]);
+  const closeWelcome = () => setOfferDeadline(null);
+  const chooseOffer = (choice: OfferChoice) => {
+    if (offerDeadline === null) return;
+    try {
+      const claim = claimOffer(window.localStorage, offerDeadline, choice);
+      closeWelcome();
+      if (claim) setModal({ kind: 'review', focus: choice === 'own' ? 'My Business Leak Review' : 'Competitor Leak Review', offer: claim });
+    } catch { closeWelcome(); }
+  };
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('Home');
@@ -765,7 +772,7 @@ export default function App() {
         </div>
       </footer>
 
-      <WelcomeCtaModal open={welcomeOpen} onClose={closeWelcome} onClaim={()=>{closeWelcome();setModal({kind:'review',focus:'General Forensic Review'});}} />
+      <WelcomeCtaModal deadline={offerDeadline} onClose={closeWelcome} onClaim={chooseOffer} />
       {/* Interactive Modal Experiences */}
       <ModalHost modal={modal} onClose={() => setModal(null)} onOpenModal={setModal} />
 

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { X, Check, ArrowRight, ShieldAlert, Lock, Eye, FileText } from 'lucide-react';
 import { AetherisMark, AetherisSeal } from './Icons';
+import { offerSeconds, type OfferChoice, type OfferClaim } from '../lib/reviewOffer';
 
 type ServiceDetails = {name:string;price:string;term:string;description:string};
 
 export type ModalType =
   | null
-  | { kind: 'review'; focus?: string; service?:ServiceDetails }
+  | { kind: 'review'; focus?: string; service?:ServiceDetails; offer?: OfferClaim }
   | { kind: 'golden-report'; section?: string }
   | { kind: 'command'; section?: string }
   | { kind: 'mindprint'; section?: string }
@@ -107,7 +108,7 @@ export const ModalHost: React.FC<ModalHostProps> = ({ modal, onClose, onOpenModa
         </button>
 
         {modal.kind === 'review' && (
-          <ReviewFormView key={modal.focus} initialFocus={modal.focus} service={modal.service} onClose={onClose} />
+          <ReviewFormView key={modal.focus} initialFocus={modal.focus} service={modal.service} offer={modal.offer} onClose={onClose} />
         )}
         {modal.kind === 'golden-report' && (
           <GoldenReportView
@@ -153,9 +154,10 @@ export const ModalHost: React.FC<ModalHostProps> = ({ modal, onClose, onOpenModa
   );
 };
 
-const ReviewFormView: React.FC<{ initialFocus?: string; service?:ServiceDetails; onClose: () => void }> = ({
+const ReviewFormView: React.FC<{ initialFocus?: string; service?:ServiceDetails; offer?: OfferClaim; onClose: () => void }> = ({
   initialFocus,
   service,
+  offer,
   onClose,
 }) => {
   const [name, setName] = useState('');
@@ -178,12 +180,17 @@ const ReviewFormView: React.FC<{ initialFocus?: string; service?:ServiceDetails;
       setError('Please enter a valid work email address.');
       return;
     }
-    const message = ['Review focus: ' + scope, domain.trim() ? 'Website: ' + domain.trim() : '', notes.trim()].filter(Boolean).join('\n');
+    const message = ['Review focus: ' + scope, offer ? 'One-time 10% review offer selected before expiry (browser-recorded; confirm with intake). Selected: ' + new Date(offer.claimedAt).toISOString() + '; deadline: ' + new Date(offer.expiresAt).toISOString() : '', domain.trim() ? 'Website: ' + domain.trim() : '', notes.trim()].filter(Boolean).join('\n');
     if (message.length > 1500) { setError('Please shorten your request to 1,500 characters.'); return; }
     setSending(true); setError('');
     const topic = ['AI Business Audit','AI Setup Audit','Combined AI Audit','One-on-One AI Training','Enterprise AI Team Training'].find(option => scope === option || scope.startsWith(option + ' (')) || 'Business question';
     try {
       if (window.location.hostname !== 'businessforensics.tech' && window.location.hostname !== 'every-business-leaks.lovable.app' && !['localhost','127.0.0.1'].includes(window.location.hostname)) {
+        if (offer) {
+          window.location.href = 'mailto:aetheris.technology@outlook.com?subject=' + encodeURIComponent('10% review offer request') + '&body=' + encodeURIComponent('Name: ' + name.trim() + '\nEmail: ' + email.trim() + '\n' + message);
+          setError('Your request is ready in your email app. Send it to Aetheris to complete your request.');
+          return;
+        }
         window.location.assign('https://businessforensics.tech/?design=classic#contact');
         return;
       }
@@ -243,6 +250,7 @@ const ReviewFormView: React.FC<{ initialFocus?: string; service?:ServiceDetails;
         Direct, confidential review of your public systems, lead capture, and exposure points. No obligation and no long-term contracts.
       </p>
 
+      {offer && <div className="mb-5 border border-[#ff5b52]/60 p-4 text-sm text-[#f6efe4]" role="status"><strong className="text-[#ff5b52]">10% discount selected.</strong> Submit this request for the selected review. Aetheris will confirm the discounted quote by email.</div>}
       {service && <div className="mb-6 p-4 border border-[#e81911]/50 ae-glass-card"><div className="flex flex-wrap items-baseline gap-4"><span className="font-display font-bold text-xl text-[#ff5b52]">{service.price}</span><span className="font-mono text-xs uppercase text-[#c9c1b4]">{service.term}</span></div><p className="mt-2 text-sm text-[#e8e0d4]">{service.description}</p></div>}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div
@@ -281,7 +289,7 @@ const ReviewFormView: React.FC<{ initialFocus?: string; service?:ServiceDetails;
         >
           <label className="block">
             <span className="block font-mono text-[11px] tracking-[0.14em] uppercase text-[#c9c1b4] mb-1.5">
-              Primary Domain
+              {offer?.choice === 'competitor' ? 'Competitor Website' : 'Primary Domain'}
             </span>
             <input
               type="text"
@@ -297,9 +305,12 @@ const ReviewFormView: React.FC<{ initialFocus?: string; service?:ServiceDetails;
             </span>
             <select
               value={scope}
+              disabled={!!offer}
               onChange={(e) => setScope(e.target.value)}
               className="w-full px-3.5 py-2.5 bg-[#121010] border border-[#f6efe4]/22 text-[#f6efe4] focus:border-[#e81911] focus:outline-none text-sm"
             >
+              <option value="My Business Leak Review">My Business Leak Review</option>
+              <option value="Competitor Leak Review">Competitor Leak Review</option>
               <option value="Golden Report">Golden Report: System Audit</option>
               <option value="Aetheris Command">Aetheris Command: Company Ecosystem</option>
               <option value="MindPrint Analysis">MindPrint: People Intelligence</option>
@@ -793,95 +804,54 @@ const LegalView: React.FC<{
 };
 
 interface WelcomeCtaModalProps {
-  open: boolean;
+  deadline: number | null;
   onClose: () => void;
-  onClaim: () => void;
+  onClaim: (choice: OfferChoice) => void;
 }
 
-export const WelcomeCtaModal: React.FC<WelcomeCtaModalProps> = ({ open, onClose, onClaim }) => {
+export const WelcomeCtaModal: React.FC<WelcomeCtaModalProps> = ({ deadline, onClose, onClaim }) => {
+  const [seconds, setSeconds] = useState(10);
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    if (deadline === null) return;
+    const update = () => {
+      const remaining = offerSeconds(deadline);
+      setSeconds(remaining);
+      if (remaining === 0) onClose();
     };
+    update();
+    const timer = window.setInterval(update, 100);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => { window.clearInterval(timer); window.removeEventListener('keydown', onKey); };
+  }, [deadline, onClose]);
 
-  if (!open) return null;
+  if (deadline === null) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/84 backdrop-blur-md p-3.5 sm:p-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="The Aetheris Approach"
-    >
-      <div className="relative w-full max-w-2xl max-h-[92svh] overflow-y-auto ae-glass-red ae-glitch-enter p-6 sm:p-10 border border-[#e81911]/60 shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
-        {/* Corner ticks */}
-        <div className="pointer-events-none absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#e81911]" />
-        <div className="pointer-events-none absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#f6efe4]/75" />
-        <div className="pointer-events-none absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#f6efe4]/75" />
-        <div className="pointer-events-none absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#e81911]" />
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close offer popup"
-          className="absolute top-3.5 right-3.5 p-2 text-[#cfc7ba] hover:text-white border border-transparent hover:border-[#f6efe4]/30 transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="flex items-center gap-3.5 mb-5 pr-8 ae-glitch-field" style={{ animationDelay: '60ms' }}>
-          <AetherisSeal className="w-12 h-12 sm:w-14 sm:h-14" />
-          <div className="flex flex-col leading-tight">
-            <span className="font-tactical text-[10.5px] sm:text-[11px] tracking-[0.22em] text-[#ff5b52] uppercase">
-              The Aetheris Approach
-            </span>
-            <span className="font-brand text-xs tracking-[0.1em] uppercase text-[#e8e0d4] mt-0.5">
-              The <span className="text-[#ff3a2e] font-bold">FIRST</span> in Human to Super Intelligence Forensics.
-            </span>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/84 backdrop-blur-md p-3.5 sm:p-6"
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+      role="dialog" aria-modal="true" aria-labelledby="review-offer-title">
+      <div className="relative w-full max-w-2xl max-h-[92svh] overflow-y-auto ae-glass-red p-6 sm:p-10 border border-[#e81911]/60 shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
+        <button type="button" onClick={onClose} aria-label="Close offer popup" className="absolute top-3.5 right-3.5 p-2 text-[#cfc7ba] hover:text-white"><X className="w-5 h-5" /></button>
+        <div className="flex items-center gap-3 mb-5 pr-8">
+          <AetherisSeal className="w-12 h-12" />
+          <span className="font-tactical text-xs tracking-[0.18em] text-[#ff5b52] uppercase">One-time review offer</span>
+        </div>
+        <h2 id="review-offer-title" className="font-display font-bold text-3xl sm:text-4xl leading-tight text-[#f6efe4]">Want to see your competitor’s leaks and gaps?</h2>
+        <p className="font-display font-bold text-2xl sm:text-3xl text-[#ff5b52] mt-2">Want to see yours?</p>
+        <p className="mt-4 text-[#e8e0d4]">Many businesses have leaks and gaps in their public data.</p>
+        <div className="mt-6 border border-[#e81911]/60 bg-black/40 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div><strong className="text-xl text-white">Get 10% off your selected review.</strong><p className="text-xs text-[#cfc7ba] mt-1">Choose within 10 seconds. This offer does not reset on refresh.</p></div>
+            <span role="timer" aria-label={seconds + ' seconds remaining'} className="font-mono text-3xl font-bold text-[#ff5b52] tabular-nums">{String(seconds).padStart(2,'0')}</span>
           </div>
+          <div aria-hidden="true" className="h-1.5 mt-4 bg-[#f6efe4]/15"><div className="h-full bg-[#e81911] transition-[width] duration-200" style={{width: seconds * 10 + '%'}} /></div>
         </div>
-
-        <h2
-          className="font-display font-bold leading-[1.06] tracking-[-0.02em] text-[#f6efe4] ae-glitch-field"
-          style={{ fontSize: 'clamp(1.6rem, 3.8vw, 2.5rem)', animationDelay: '130ms' }}
-        >
-          See the leaks, prioritize the evidence, and find what to fix first.
-        </h2>
-
-        <p
-          className="mt-4 pl-3.5 border-l-2 border-[#e81911] font-brand font-semibold text-sm sm:text-base tracking-[0.04em] uppercase text-[#f6efe4] ae-glitch-field"
-          style={{ animationDelay: '200ms' }}
-        >
-          Make evidence-based decisions about your business systems.
-        </p>
-
-        <div
-          className="mt-7 flex flex-col sm:flex-row gap-3 ae-glitch-field"
-          style={{ animationDelay: '260ms' }}
-        >
-          <button
-            type="button"
-            onClick={onClaim}
-            className="ae-glass-button inline-flex items-center justify-center gap-3 px-6 py-3.5 text-white font-brand font-semibold text-sm uppercase tracking-[0.08em] rounded-[2px] border border-[#ff6b61]/40 transition-colors"
-          >
-            <span>Claim Your Advantage</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center justify-center px-6 py-3.5 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-tactical text-xs uppercase tracking-[0.14em] transition-colors"
-          >
-            Explore the Site
-          </button>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <button autoFocus type="button" disabled={seconds === 0} onClick={() => onClaim('own')} className="ae-glass-button flex items-center justify-center gap-2 px-4 py-3.5 text-white font-semibold border border-[#ff6b61]/40 disabled:opacity-50">Find My Business Leaks <ArrowRight className="w-4 h-4 shrink-0" /></button>
+          <button type="button" disabled={seconds === 0} onClick={() => onClaim('competitor')} className="flex items-center justify-center gap-2 px-4 py-3.5 border border-[#f6efe4]/35 hover:border-[#f6efe4] text-[#f6efe4] font-semibold disabled:opacity-50">Investigate a Competitor <ArrowRight className="w-4 h-4 shrink-0" /></button>
         </div>
+        <button type="button" onClick={onClose} className="mt-4 text-xs underline text-[#cfc7ba]">Continue without discount</button>
       </div>
     </div>
   );
