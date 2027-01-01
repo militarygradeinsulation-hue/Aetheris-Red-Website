@@ -1,3 +1,4 @@
+import { AETHERIS_PORTAL_URL } from '../lib/backendLinks';
 import { CommandDemo } from './CommandDemo';
 import { ScannerCardStream } from './ScannerCardStream';
 import React, { useEffect, useRef, useState } from 'react';
@@ -739,7 +740,7 @@ export const CommandSection: React.FC<{onRequestAccess:()=>void}> = ({onRequestA
           </h2>
 
         <button type="button" onClick={onRequestAccess} className="mt-7 block w-full max-w-[360px] text-center px-4 py-3.5 bg-[#c8120d] hover:bg-[#e51911] text-white font-semibold rounded-[3px]">Request Command Access →</button>
-        <a href="/portal" className="mt-3 block text-xs text-[#f6efe4] underline underline-offset-4">Already a client? Sign in to your secure portal</a>
+        <a href={AETHERIS_PORTAL_URL} className="mt-3 block text-xs text-[#f6efe4] underline underline-offset-4">Already a client? Sign in to your secure portal</a>
         <p className="mt-4 text-xs sm:text-[13px] text-[#e8e0d4] leading-relaxed max-w-[360px]">
           A custom tailored company ecosystem connecting every department, every person, and every system to show cause and effect as a whole. Setting goals and outcomes with live ROI tracking has never been easier.
         </p>
@@ -1201,3 +1202,4 @@ export const BusinessForensicsSection: React.FC<{ onOpenModal: (m: ModalType) =>
     </section>
   );
 };
+
